@@ -1,4 +1,4 @@
-/* app.js — lógica del calendario */
+﻿/* app.js — lógica del calendario */
 const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la luna 5 veces seguidas.
 
 (() => {
@@ -159,10 +159,12 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
   const RENDERERS = {
     vale(item, el) {
       const code = `VALE-${RECIPIENT.toUpperCase()}-${String(item.dia).padStart(2, '0')}`;
-      el.innerHTML = `${textBlock(item.texto)}
+      const hero = item.imagen ? `<div class="sparkle-wrap"><div class="sticker-card">${imgTag(item.imagen, item.titulo)}</div>${[0,1,2,3,4,5,6,7].map(i => `<i class="fa-solid fa-star sp sp${i}"></i>`).join('')}</div>` : '';
+      el.innerHTML = `${hero}${textBlock(item.texto)}
         <div class="vale"><div class="v-tag"><i class="fa-solid fa-star"></i> VALE ESPECIAL <i class="fa-solid fa-star"></i></div>
         <div class="v-main">${esc(item.vale)}</div><span class="v-code">${code}</span></div>
         <p class="m-note">Toma captura para canjearlo ✨</p>`;
+      if (item.imagen) setTimeout(stars, 600);
     },
 
     cancion(item, el) {
@@ -351,3 +353,4 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
     gsap.from('.hero > *', { opacity: 0, y: -16, duration: .8, stagger: .12, ease: 'power2.out' });
   }
 })();
+

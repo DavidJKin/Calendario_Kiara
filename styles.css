@@ -206,3 +206,12 @@ h1 { font-family: var(--font-title); font-size: clamp(1.5rem, 7vw, 2.2rem); colo
 .star-frame{border-radius:20px;padding:8px}.star-frame img{border-radius:14px}.polaroid{width:min(72%,250px)}
 
 .board-head{padding-right:46px}
+
+.sparkle-wrap{position:relative;width:78%;max-width:260px;margin:4px auto 18px}
+.sticker-card{background:#fff;border-radius:24px;padding:8px;box-shadow:0 0 34px rgba(244,208,111,.65)}
+.sticker-card img{display:block;width:100%;height:auto;border-radius:16px}
+.sp{position:absolute;color:var(--gold);font-size:.8rem;filter:drop-shadow(0 0 6px rgba(244,208,111,.9));animation:tw 2s ease-in-out infinite}
+.sp0{top:-10px;left:-14px}.sp1{top:6%;right:-16px;font-size:1.1rem;animation-delay:.3s}.sp2{top:40%;left:-20px;font-size:1rem;animation-delay:.7s}
+.sp3{top:48%;right:-18px;animation-delay:1s}.sp4{bottom:-10px;left:12%;font-size:1.1rem;animation-delay:.5s}.sp5{bottom:2%;right:-12px;animation-delay:1.3s}
+.sp6{top:-16px;left:48%;font-size:1rem;animation-delay:.9s}.sp7{bottom:-14px;right:36%;animation-delay:1.6s}
+@keyframes tw{0%,100%{opacity:.25;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.3) rotate(25deg)}}

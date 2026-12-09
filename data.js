@@ -21,6 +21,7 @@ const RECIPIENT = "Kiara";
 
 const DAYS = [
   { dia: 9, tipo: "vale", icono: "fa-ticket",
+    imagen: "assets/dia09-bienvenida.jpg",                       // 👈 imagen de bienvenida (opcional en cualquier vale)
     titulo: "Bienvenida, Kiara ✨",
     texto: "Este calendario es mi forma de regalarte una estrella cada día hasta Navidad. Empezamos con algo dulce:",
     vale: "Vale por un helado o un café esta semana" },
@@ -127,4 +128,5 @@ const DAYS = [
     carta: "Mi querida Kiara,\n\nLlegamos a la última estrella. Quise que estos días fueran un pequeño cielo hecho para ti, porque eso es lo que tú eres para mí: luz en las noches tranquilas.\n\nGracias por tu paciencia, tu ternura y por dejarme ser parte de tu vida. Ojalá esta Navidad esté llena de abrazos, risas y cosas lindas.\n\n(Escribe aquí tu carta sincera: reemplaza este texto por lo que de verdad quieres decirle.)\n\nFeliz Navidad, mi estrella.",
     firma: "Con todo mi cariño ✨" }
 ];
+
 
