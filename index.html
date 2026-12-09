@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070B19">
+  <title>Nuestras Estrellas de Diciembre ✨</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Fraunces:ital,opsz,wght@0,9..144,800;1,9..144,500&family=Quicksand:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <main class="app">
+    <header class="hero">
+      <button id="moon" class="moon" aria-label="Luna">
+        <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
+          <defs>
+            <radialGradient id="mg" cx="35%" cy="35%" r="75%">
+              <stop offset="0" stop-color="#fffbe8"/><stop offset="1" stop-color="#F4D06F"/>
+            </radialGradient>
+          </defs>
+          <path d="M62 8a42 42 0 1 0 30 70A36 36 0 0 1 62 8z" fill="url(#mg)"/>
+        </svg>
+      </button>
+      <p class="eyebrow">Diciembre 2026 · para Kiara</p>
+      <h1>Nuestras Estrellas de Diciembre</h1>
+      <p class="dedic">Una estrella por día, del 9 al 24, para que nunca olvides lo mucho que brillas. 🌙</p>
+      <div class="countdown glass" aria-live="polite">
+        <span id="cd-label" class="cd-label">Calculando…</span>
+        <div id="cd-time" class="cd-time"></div>
+      </div>
+      <p id="dev-badge" class="dev-badge" hidden><i class="fa-solid fa-wrench"></i> Modo pruebas</p>
+    </header>
+
+    <div class="board-wrap">
+      <div class="board">
+        <div class="board-head">
+          <span class="by">Hecho con cariño para <b>Kiara</b></span>
+          <span class="prog"><i class="fa-solid fa-star"></i> <span id="prog">0</span> / 16</span>
+        </div>
+        <div class="board-cq"><section id="grid" class="grid" aria-label="Calendario de 16 días"></section></div>
+      </div>
+      <!-- Stickers decorativos -->
+      <svg class="stk s-moon" viewBox="0 0 100 100"><path d="M62 8a42 42 0 1 0 30 70A36 36 0 0 1 62 8z" fill="#F4C84A" stroke="#fff" stroke-width="6" stroke-linejoin="round" paint-order="stroke"/><circle cx="38" cy="58" r="5" fill="#E0A92E"/><circle cx="52" cy="78" r="4" fill="#E0A92E"/></svg>
+      <svg class="stk s-star" viewBox="0 0 100 100"><path d="M50 6l12 28 30 3-23 20 7 30-26-16-26 16 7-30L8 37l30-3z" fill="#F7D84F" stroke="#fff" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/></svg>
+      <svg class="stk s-shoot" viewBox="0 0 100 100"><path d="M30 95L10 55l10-5 25 38z" fill="#FBE9A6" stroke="#fff" stroke-width="5" paint-order="stroke"/><path d="M62 10l8 18 20 2-15 13 5 20-18-10-18 10 5-20-15-13 20-2z" fill="#F7C93B" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/></svg>
+      <svg class="stk s-star2" viewBox="0 0 100 100"><path d="M50 6l12 28 30 3-23 20 7 30-26-16-26 16 7-30L8 37l30-3z" fill="#DDE3F4" stroke="#fff" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/></svg>
+      <svg class="stk s-planet" viewBox="0 0 120 80"><circle cx="60" cy="40" r="24" fill="#9B7BE0" stroke="#fff" stroke-width="5"/><ellipse cx="60" cy="42" rx="50" ry="12" fill="none" stroke="#fff" stroke-width="12" transform="rotate(-15 60 42)"/><ellipse cx="60" cy="42" rx="50" ry="12" fill="none" stroke="#F4C84A" stroke-width="6" transform="rotate(-15 60 42)"/></svg>
+    </div>
+
+    <footer class="foot">Hecho con cariño ✨ <i class="fa-solid fa-cookie-bite"></i></footer>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card glass" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="modal-close" data-close aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

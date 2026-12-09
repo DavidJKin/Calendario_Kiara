@@ -1,0 +1,130 @@
+﻿/* =====================================================================
+   data.js  —  CONTENIDO DEL CALENDARIO
+   Aquí reemplazas textos, imágenes y enlaces. No necesitas tocar app.js.
+
+   ✏️ QUÉ REEMPLAZAR:
+   - Spotify: en los días 10, 15 y 20 cambia `spotifyUrl` por el enlace de la
+     canción (Spotify → Compartir → Copiar enlace). Se acepta el formato
+     https://open.spotify.com/track/XXXX  (se convierte solo a embed).
+     Mientras diga "REEMPLAZA_ID" se mostrará un botón que busca la canción.
+   - Imágenes: pon tus archivos en la carpeta /assets con los nombres exactos
+     (dia11-shooky.jpg, dia13-luna.jpg, dia18-recuerdo.jpg, dia19-wallpaper.png)
+     o cambia el campo `imagen`.
+   - Trivia (día 14): edita preguntas, opciones y `correcta` (índice desde 0).
+   - Carta final (día 24): edita `carta`.
+   ===================================================================== */
+
+const CALENDAR_YEAR = 2026;
+const CALENDAR_MONTH = 12;           // diciembre
+const CALENDAR_TITLE = "Nuestras Estrellas de Diciembre";
+const RECIPIENT = "Kiara";
+
+const DAYS = [
+  { dia: 9, tipo: "vale", icono: "fa-ticket",
+    titulo: "Bienvenida, Kiara ✨",
+    texto: "Este calendario es mi forma de regalarte una estrella cada día hasta Navidad. Empezamos con algo dulce:",
+    vale: "Vale por un helado o un café esta semana" },
+
+  { dia: 10, tipo: "cancion", icono: "fa-music",
+    titulo: "Heartbeat",
+    spotifyUrl: "https://open.spotify.com/track/4ZISkGo0j60iyLbme2rAkC",
+    busqueda: "Heartbeat BTS",
+    texto: "Brillas igual que las estrellas, y cada vez que pienso en ti mi corazón late más fuerte. 🌟" },
+
+  { dia: 11, tipo: "imagen", icono: "fa-image",
+    titulo: "Shooky Navideño",
+    imagen: "assets/dia11-shooky.jpg",                           // 👈 REEMPLAZA con tu dibujo
+    texto: "Shooky se puso su gorrito para desearte una Navidad llena de galletas. 🍪" },
+
+  { dia: 12, tipo: "vale", icono: "fa-ticket",
+    titulo: "Tú eliges",
+    texto: "Hoy el control remoto es tuyo:",
+    vale: "Vale por elegir la próxima película o serie juntos (sin derecho a quejas)" },
+
+  { dia: 13, tipo: "estrella", icono: "fa-star",
+    titulo: "Mi estrella",
+    imagen: "assets/dia13-estrella.jpg",                         // 👈 foto del collar de estrellas
+    texto: "Eres mi estrella que ilumina mi camino. ✨" },
+
+  { dia: 14, tipo: "trivia", icono: "fa-circle-question",
+    titulo: "Mini trivia estelar",
+    texto: "Responde bien las 3 preguntas para abrir un mensaje secreto.",
+    preguntas: [                                                 // 👈 EDITA preguntas
+      { q: "¿Cuántos integrantes tiene BTS?", opciones: ["5", "7", "9"], correcta: 1 },
+      { q: "¿Quién creó a Shooky?", opciones: ["Suga", "RM", "Jimin"], correcta: 0 },
+      { q: "¿Qué es lo que más pedimos cuando salimos? (edítame)", opciones: ["Helado", "Café", "Postre"], correcta: 0 }
+    ],
+    secreto: "Mensaje secreto desbloqueado 🔓\nMe encanta cómo te ríes cuando crees que nadie te ve. Eso es lo más bonito de mis días." },
+
+  { dia: 15, tipo: "video", icono: "fa-film",
+    titulo: "Un video para ti",
+    video: "assets/dia15-video.mp4",                             // 👈 tu video (puedes cambiar el archivo)
+    texto: "Dale play y quédate un ratito conmigo. 🌙" },
+
+  { dia: 16, tipo: "tarjetas_flip", icono: "fa-clone",
+    titulo: "3 cosas que me encantan de salir contigo",
+    texto: "Toca cada tarjeta para descubrirla.",
+    tarjetas: [                                                  // 👈 EDITA frases
+      { frente: "Uno", dorso: "Cómo se nos pasa el tiempo sin darnos cuenta." },
+      { frente: "Dos", dorso: "Tus ocurrencias en medio de cualquier plan." },
+      { frente: "Tres", dorso: "Que contigo hasta lo simple se siente especial." }
+    ] },
+
+  { dia: 17, tipo: "vale", icono: "fa-ticket",
+    titulo: "Un detalle dulce",
+    texto: "Porque lo dulce combina contigo:",
+    vale: "Vale por un dulce o postre sorpresa la próxima vez que nos veamos" },
+
+  { dia: 18, tipo: "polaroid", icono: "fa-camera-retro",
+    titulo: "Lo que me pone feliz",
+    imagen: "assets/dia18-recuerdo.jpg",                         // 👈 foto
+    proporcion: "9 / 16",                                        // forma de la foto en la polaroid (1 = cuadrada)
+    pie: "Verte a ti me pone feliz 💛",                          // 👈 texto a mano
+    texto: "" },
+
+  { dia: 19, tipo: "descargable", icono: "fa-mobile-screen",
+    titulo: "Un fondo para ti",
+    imagen: "assets/dia19-wallpaper.jpg",                        // 👈 REEMPLAZA con tu wallpaper
+    archivo: "fondo-kiara.jpg",
+    texto: "Para que lleves un pedacito de cielo en tu celular." },
+
+  { dia: 20, tipo: "cancion", icono: "fa-music",
+    titulo: "Euphoria",
+    spotifyUrl: "https://open.spotify.com/track/REEMPLAZA_ID",   // 👈 REEMPLAZA (Euphoria u otra canción)
+    busqueda: "Euphoria BTS",
+    texto: "Contigo todo se siente como esa canción: pura euforia y ganas de quedarme. 💜" },
+
+  { dia: 21, tipo: "vale", icono: "fa-ticket",
+    titulo: "Cita sorpresa",
+    texto: "Esta vez me encargo de todo:",
+    vale: "Vale por una cita sorpresa planeada 100% por mí" },
+
+  { dia: 22, tipo: "generador", icono: "fa-wand-magic-sparkles",
+    titulo: "¿Por qué me gustas?",
+    texto: "",
+    boton: "Toca para ver por qué me gustas",
+    frases: [                                                    // 👈 EDITA / agrega frases (mín. 10)
+      "Por tu sonrisa que ilumina cualquier lugar.",
+      "Por lo tierna que eres sin darte cuenta.",
+      "Por cómo te emocionas con lo que amas.",
+      "Por tu risa, que es mi canción favorita.",
+      "Por ser tan tú, siempre.",
+      "Por hacerme sentir en casa.",
+      "Por tus ojos cuando algo te encanta.",
+      "Por cómo cuidas a quienes quieres.",
+      "Por las tonterías que nos hacen reír.",
+      "Por ser mi estrella favorita de este cielo.",
+      "Por hacer especial hasta un día normal."
+    ] },
+
+  { dia: 23, tipo: "pista", icono: "fa-key",
+    titulo: "Una pista misteriosa",
+    pista: "Mañana la noche será larga,\ny en ella hay algo que no se compra.\nVive entre palabras y brilla como estrella…\n¿Qué será? 🌙",   // 👈 EDITA acertijo
+    texto: "Duerme bien, mañana abre la última estrella." },
+
+  { dia: 24, tipo: "gran_final", icono: "fa-star",
+    titulo: "Nochebuena, Kiara 🎄",
+    carta: "Mi querida Kiara,\n\nLlegamos a la última estrella. Quise que estos días fueran un pequeño cielo hecho para ti, porque eso es lo que tú eres para mí: luz en las noches tranquilas.\n\nGracias por tu paciencia, tu ternura y por dejarme ser parte de tu vida. Ojalá esta Navidad esté llena de abrazos, risas y cosas lindas.\n\n(Escribe aquí tu carta sincera: reemplaza este texto por lo que de verdad quieres decirle.)\n\nFeliz Navidad, mi estrella.",
+    firma: "Con todo mi cariño ✨" }
+];
+
