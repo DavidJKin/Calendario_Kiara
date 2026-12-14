@@ -17,13 +17,25 @@
   <main class="app">
     <header class="hero">
       <button id="moon" class="moon" aria-label="Luna">
-        <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
+        <svg viewBox="0 0 110 110" width="100%" height="100%" aria-hidden="true">
           <defs>
-            <radialGradient id="mg" cx="35%" cy="35%" r="75%">
-              <stop offset="0" stop-color="#fffbe8"/><stop offset="1" stop-color="#F4D06F"/>
+            <radialGradient id="mg" cx="30%" cy="28%" r="78%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="38%" stop-color="#FCE79C"/>
+              <stop offset="78%" stop-color="#E5AF3A"/>
+              <stop offset="100%" stop-color="#9E6B14"/>
+            </radialGradient>
+            <radialGradient id="mc" cx="65%" cy="65%" r="60%">
+              <stop offset="0%" stop-color="#B87E1B" stop-opacity=".45"/>
+              <stop offset="100%" stop-color="#fff8dc" stop-opacity=".2"/>
             </radialGradient>
           </defs>
-          <path d="M62 8a42 42 0 1 0 30 70A36 36 0 0 1 62 8z" fill="url(#mg)"/>
+          <path d="M66 10a44 44 0 1 0 32 73A37 37 0 0 1 66 10z" fill="url(#mg)"/>
+          <path d="M66 10a44 44 0 1 0 32 73A37 37 0 0 1 66 10z" fill="none" stroke="#fffbe6" stroke-width="1.6" stroke-opacity=".75"/>
+          <circle cx="36" cy="52" r="5.5" fill="url(#mc)"/>
+          <circle cx="46" cy="74" r="7" fill="url(#mc)"/>
+          <circle cx="31" cy="68" r="3.2" fill="url(#mc)"/>
+          <path d="M82 24l3 7 7 1-5 5 1.5 7-6.5-4-6.5 4 1.5-7-5-5 7-1z" fill="#FFF3B8"/>
         </svg>
       </button>
       <p class="eyebrow">Diciembre 2026 · para Kiara</p>

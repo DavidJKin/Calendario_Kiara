@@ -37,25 +37,28 @@ const DAYS = [
     imagen: "assets/dia11-shooky.jpg",                           // 👈 REEMPLAZA con tu dibujo
     texto: "Shooky se puso su gorrito para desearte una Navidad llena de galletas. 🍪" },
 
-  { dia: 12, tipo: "vale", icono: "fa-ticket",
-    titulo: "Tú eliges",
-    texto: "Hoy el control remoto es tuyo:",
-    vale: "Vale por elegir la próxima película o serie juntos (sin derecho a quejas)" },
+  { dia: 12, tipo: "minijuego", icono: "fa-cookie-bite",
+    titulo: "¡Atrapa a Shooky! 🍪",
+    texto: "Atrapa 7 galletitas mágicas antes de que caigan para ganar tu carta secreta ✨",
+    meta: 7,
+    carta: "Eres lo más lindo que tengo, mi estrella que ilumina mi día.\n\nGracias, y voy a estar contigo hasta el día que me permitas. ✨💛",
+    firma: "Para ti, mi estrella 🌙" },
 
   { dia: 13, tipo: "estrella", icono: "fa-star",
     titulo: "Mi estrella",
     imagen: "assets/dia13-estrella.jpg",                         // 👈 foto del collar de estrellas
     texto: "Eres mi estrella que ilumina mi camino. ✨" },
 
-  { dia: 14, tipo: "trivia", icono: "fa-circle-question",
-    titulo: "Mini trivia estelar",
-    texto: "Responde bien las 3 preguntas para abrir un mensaje secreto.",
-    preguntas: [                                                 // 👈 EDITA preguntas
-      { q: "¿Cuántos integrantes tiene BTS?", opciones: ["5", "7", "9"], correcta: 1 },
-      { q: "¿Quién creó a Shooky?", opciones: ["Suga", "RM", "Jimin"], correcta: 0 },
-      { q: "¿Qué es lo que más pedimos cuando salimos? (edítame)", opciones: ["Helado", "Café", "Postre"], correcta: 0 }
-    ],
-    secreto: "Mensaje secreto desbloqueado 🔓\nMe encanta cómo te ríes cuando crees que nadie te ve. Eso es lo más bonito de mis días." },
+  { dia: 14, tipo: "esfera", icono: "fa-wand-sparkles",
+    titulo: "Esfera Lunar de los Deseos 🔮",
+    texto: "Toca la esfera de cristal para agitar su polvo de estrellas, escuchar su cajita musical y descubrir un deseo para ti ✨",
+    placa: "Kiara ★ 14 Dic",
+    deseos: [                                                    // 👈 EDITA o agrega deseos (salen al agitar la esfera)
+      "Mi deseo de hoy es que nunca se apague esa luz tan linda que tienes y que me encanta ver brillar. ✨",
+      "Pido seguir compartiendo momentos bonitos contigo, risas sinceras y noches mirando las estrellas. 🌙",
+      "Que cada vez que mires al cielo recuerdes que para mí tú eres la estrella más bonita de todas. 💛",
+      "Deseo que esta Navidad te abrace con toda la alegría y dulzura que tú le das a mis días. 🌟"
+    ] },
 
   { dia: 15, tipo: "video", icono: "fa-film",
     titulo: "Un video para ti",
