@@ -1,4 +1,4 @@
-﻿/* app.js — lógica del calendario (versión confort visual, letras nítidas y animaciones suaves) */
+﻿/* app.js — Navidad Estelar · True Liquid Glass UI · Three.js 60fps Ultra-Fluido */
 const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la luna 5 veces seguidas.
 
 (() => {
@@ -24,9 +24,8 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
   };
   const MESES = 'diciembre';
 
-  /* ---------- Cuadrícula ---------- */
+  /* ---------- Cuadrícula Liquid Glass (casillas cerradas que abren y vuelven a cerrar) ---------- */
   const grid = $('#grid');
-  // Mosaico tipo "bento": día → [columna, fila, ancho, alto] en una cuadrícula de 4 columnas
   const LAYOUT = {
     9: [1, 1, 2, 1], 14: [3, 1, 1, 1], 20: [4, 1, 1, 1],
     11: [1, 2, 1, 1], 16: [2, 2, 1, 1], 12: [3, 2, 1, 2], 22: [4, 2, 1, 1],
@@ -37,13 +36,18 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
   function updateProgress() {
     $('#prog').textContent = DAYS.filter(d => state.opened.includes(d.dia) && isUnlocked(d.dia)).length;
   }
+
   function renderGrid() {
     grid.innerHTML = '';
     updateProgress();
+    const frag = document.createDocumentFragment();
     DAYS.forEach(item => {
       const unlocked = isUnlocked(item.dia);
-      const opened = state.opened.includes(item.dia);
+      const opened = unlocked && state.opened.includes(item.dia);
+      const todayUnopened = unlocked && isToday(item.dia) && !opened;
+
       const b = document.createElement('button');
+      b.type = 'button';
       b.className = 'cell';
       b.dataset.dia = item.dia;
       const L = LAYOUT[item.dia];
@@ -51,24 +55,42 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
       b.style.gridRow = `${L[1]} / span ${L[3]}`;
       if (L[2] * L[3] > 2) b.classList.add('big');
       if (!unlocked) b.classList.add('locked');
-      else if (isToday(item.dia) && !opened) b.classList.add('today');
-      if (unlocked && opened) b.classList.add('opened');
+      else if (todayUnopened) b.classList.add('today');
+      if (opened) b.classList.add('opened');
+
       const icon = !unlocked ? 'fa-lock' : 'fa-star';
-      b.innerHTML = `<i class="star fa-solid ${icon}"></i><span class="num">${item.dia}</span>${b.classList.contains('today') ? '<span class="tag">ábreme ♡</span>' : ''}`;
+      b.innerHTML = `<i class="star fa-solid ${icon}"></i><span class="num">${item.dia}</span>${todayUnopened ? '<span class="tag">ábreme ♡</span>' : ''}`;
       b.setAttribute('aria-label', `Día ${item.dia}${unlocked ? '' : ' bloqueado'}`);
       b.addEventListener('click', () => onCell(item, b));
-      grid.appendChild(b);
+      frag.appendChild(b);
     });
+    grid.appendChild(frag);
     $('#dev-badge').hidden = !devOn();
   }
 
+  let openingCell = false;
   function onCell(item, el) {
     if (!isUnlocked(item.dia)) {
       el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
       toast(`Aún no es momento, ${RECIPIENT} ✨ Esta estrella brilla el ${item.dia} de ${MESES}`);
       return;
     }
-    openModal(item);
+    if (openingCell) return;
+    if (hasGsap && !reduceMotion) {
+      openingCell = true;
+      el.style.zIndex = '6';
+      gsap.timeline({
+        onComplete: () => { el.style.zIndex = ''; openingCell = false; }
+      })
+        .set(el, { transformOrigin: 'left center' })
+        .to(el, {
+          rotationY: -72, scale: 1.03, duration: .2, ease: 'power2.in',
+          onComplete: () => openModal(item)
+        })
+        .to(el, { rotationY: 0, scale: 1, duration: .22, ease: 'power2.out', clearProps: 'transform,scale,rotationY,transformOrigin' });
+    } else {
+      openModal(item);
+    }
   }
 
   /* ---------- Toast ---------- */
@@ -84,19 +106,20 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
     const now = new Date();
     const next = DAYS.find(d => dayDate(d.dia) > now);
     const label = $('#cd-label'), box = $('#cd-time');
-    if (!next) { label.textContent = '¡Todas las estrellas ya están encendidas! 🌟'; box.innerHTML = ''; return; }
+    if (!next) { label.textContent = '¡Todas las estrellas ya están encendidas! 🎄✨'; box.innerHTML = ''; return; }
     let s = Math.floor((dayDate(next.dia) - now) / 1000);
     const dd = Math.floor(s / 86400); s %= 86400;
     const hh = Math.floor(s / 3600); s %= 3600;
     const mm = Math.floor(s / 60); const ss = s % 60;
-    label.textContent = next.dia === 24 ? 'Falta para la gran final del 24 ✨' : `Falta para la estrella del ${next.dia} de ${MESES}`;
+    label.textContent = next.dia === 24 ? 'Falta para la gran final del 24 🎄' : `Falta para la estrella del ${next.dia} de ${MESES}`;
     const u = (v, l) => `<div class="cd-unit"><b>${String(v).padStart(2, '0')}</b><small>${l}</small></div>`;
     box.innerHTML = u(dd, 'días') + u(hh, 'hrs') + u(mm, 'min') + u(ss, 'seg');
   }
 
-  /* ---------- Modal Suave y Estable ---------- */
+  /* ---------- Modal Liquid Glass (pausa fondo WebGL mientras está abierto para máxima fluidez) ---------- */
   const modal = $('#modal'), body = $('#modal-body');
   let lastFocus = null, modalCleanup = null;
+  let setSkyModalPaused = () => {};
 
   function openModal(item) {
     if (modalCleanup) { modalCleanup(); modalCleanup = null; }
@@ -108,22 +131,30 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
     if (!state.opened.includes(item.dia)) { state.opened.push(item.dia); save(); }
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
+    setSkyModalPaused(true);
     if (hasGsap && !reduceMotion) {
       gsap.fromTo('.modal-card',
         { opacity: 0, scale: .95, y: 10 },
-        { opacity: 1, scale: 1, y: 0, duration: .26, ease: 'power2.out', clearProps: 'transform' }
+        { opacity: 1, scale: 1, y: 0, duration: .24, ease: 'power2.out', clearProps: 'transform' }
       );
-      gsap.fromTo('.modal-backdrop', { opacity: 0 }, { opacity: 1, duration: .22 });
+      gsap.fromTo('.modal-backdrop', { opacity: 0 }, { opacity: 1, duration: .2 });
     }
     $('.modal-card').scrollTop = 0;
     renderGridKeepScroll();
   }
+
   function closeModal() {
     if (modalCleanup) { modalCleanup(); modalCleanup = null; }
-    const done = () => { modal.hidden = true; document.body.style.overflow = ''; body.innerHTML = ''; if (lastFocus && lastFocus.focus) lastFocus.focus(); };
+    const done = () => {
+      modal.hidden = true;
+      document.body.style.overflow = '';
+      body.innerHTML = '';
+      setSkyModalPaused(false);
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    };
     if (hasGsap && !reduceMotion) {
-      gsap.to('.modal-card', { opacity: 0, scale: .97, duration: .18, ease: 'power1.out', onComplete: done });
-      gsap.to('.modal-backdrop', { opacity: 0, duration: .18 });
+      gsap.to('.modal-card', { opacity: 0, scale: .97, duration: .16, ease: 'power1.out', onComplete: done });
+      gsap.to('.modal-backdrop', { opacity: 0, duration: .16 });
     } else done();
   }
   modal.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal(); });
@@ -133,7 +164,12 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
     document.querySelectorAll('.cell').forEach(c => {
       const d = +c.dataset.dia;
       const opened = state.opened.includes(d);
-      if (opened && isUnlocked(d)) { c.classList.add('opened'); c.classList.remove('today'); const t = c.querySelector('.tag'); if (t) t.remove(); }
+      if (opened && isUnlocked(d)) {
+        c.classList.add('opened');
+        c.classList.remove('today');
+        const t = c.querySelector('.tag');
+        if (t) t.remove();
+      }
     });
     updateProgress();
   }
@@ -155,6 +191,7 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
         <div class="vale"><div class="v-tag"><i class="fa-solid fa-star"></i> VALE ESPECIAL <i class="fa-solid fa-star"></i></div>
         <div class="v-main">${esc(item.vale)}</div><span class="v-code">${code}</span></div>
         <p class="m-note">Toma captura para canjearlo ✨</p>`;
+      if (item.imagen) setTimeout(stars, 350);
     },
 
     cancion(item, el) {
@@ -169,7 +206,7 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
     },
 
     video(item, el) {
-      el.innerHTML = `<div class="frame"><video src="${esc(item.video)}" controls playsinline preload="metadata" style="width:100%;max-height:60vh;border-radius:10px;display:block;background:#000"></video></div>${textBlock(item.texto)}`;
+      el.innerHTML = `<div class="frame"><video src="${esc(item.video)}" controls playsinline preload="metadata" style="width:100%;max-height:60vh;border-radius:14px;display:block;background:#000"></video></div>${textBlock(item.texto)}`;
     },
 
     imagen(item, el) {
@@ -230,7 +267,7 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
         if (animate) {
           stars();
           if (hasGsap && !reduceMotion) {
-            gsap.from('.mg-prize', { opacity: 0, y: 10, duration: .35, ease: 'power2.out', clearProps: 'transform' });
+            gsap.from('.mg-prize', { opacity: 0, y: 10, duration: .3, ease: 'power2.out', clearProps: 'transform' });
           }
         }
       }
@@ -280,14 +317,14 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
             pop.style.left = `${obj.x + 10}px`;
             pop.style.top = `${Math.max(12, obj.y)}px`;
             arena.appendChild(pop);
-            setTimeout(() => pop.remove(), 500);
+            setTimeout(() => pop.remove(), 450);
             node.classList.add('caught');
-            setTimeout(() => node.remove(), 180);
+            setTimeout(() => node.remove(), 160);
             if (score >= goal) {
               active = false;
               state.minijuego[item.dia] = true;
               save();
-              setTimeout(() => showPrize(true), 260);
+              setTimeout(() => showPrize(true), 240);
             }
           };
           node.addEventListener('pointerdown', catchIt);
@@ -387,13 +424,12 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
       const wrap = $('#orb-wrap', el), wishEl = $('#orb-wish', el), hintEl = $('#orb-hint', el), muteBtn = $('#orb-mute', el);
       const ocv = $('#orb-cv', el), octx = ocv.getContext('2d');
 
-      /* Nieve dorada suave y pausada dentro de la esfera (sin giro rápido que maree) */
-      const flakes = Array.from({ length: 34 }, () => ({
+      const flakes = Array.from({ length: 30 }, () => ({
         x: 20 + Math.random() * 164,
         y: Math.random() * 204,
-        vy: 0.18 + Math.random() * 0.25,
+        vy: 0.18 + Math.random() * 0.24,
         sway: Math.random() * 6.28,
-        sz: Math.random() * 1.7 + 0.9,
+        sz: Math.random() * 1.6 + 0.9,
         gold: Math.random() < 0.65
       }));
 
@@ -402,8 +438,8 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
         octx.clearRect(0, 0, 204, 204);
         boost = Math.max(0, boost * 0.97);
         flakes.forEach(f => {
-          f.y += f.vy + boost * 0.45;
-          const px = f.x + Math.sin(ts / 1400 + f.sway) * (2.5 + boost * 4);
+          f.y += f.vy + boost * 0.42;
+          const px = f.x + Math.sin(ts / 1400 + f.sway) * (2.2 + boost * 3.5);
           if (f.y > 196) { f.y = 10; f.x = 20 + Math.random() * 164; }
           const dx = px - 102, dy = f.y - 102;
           if (dx * dx + dy * dy > 94 * 94) return;
@@ -417,7 +453,6 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
       }
       if (!reduceMotion) rafOrb = requestAnimationFrame(drawOrb);
 
-      /* Cajita Musical Suave */
       const MELODY = [
         [523.25, 0], [659.25, 250], [783.99, 500], [1046.5, 760],
         [880.0, 1140], [783.99, 1400], [659.25, 1700],
@@ -472,7 +507,7 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
       });
 
       function tapGlobe() {
-        boost = 1.2;
+        boost = 1.1;
         wrap.classList.add('active');
         setTimeout(() => wrap.classList.remove('active'), 1600);
         playMusicBox();
@@ -484,10 +519,10 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
         const setWish = () => { wishEl.textContent = wishes[wishIdx]; };
         if (hasGsap && !reduceMotion) {
           gsap.to(wishEl, {
-            opacity: 0, duration: .16,
+            opacity: 0, duration: .15,
             onComplete: () => {
               setWish();
-              gsap.to(wishEl, { opacity: 1, duration: .3 });
+              gsap.to(wishEl, { opacity: 1, duration: .25 });
             }
           });
         } else setWish();
@@ -502,35 +537,6 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
         clearMelody();
         if (audioCtx && audioCtx.close) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
       };
-    },
-
-    trivia(item, el) {
-      const qs = item.preguntas;
-      const saved = state.trivia[item.dia] || { done: false };
-      if (saved.done) return showSecret();
-      let i = 0;
-      function showSecret(animate) {
-        el.innerHTML = `<div class="secret">${esc(item.secreto)}</div>`;
-        if (animate && hasGsap && !reduceMotion) gsap.from('.secret', { opacity: 0, y: 8, duration: .35 });
-      }
-      function ask() {
-        const q = qs[i];
-        el.innerHTML = `${i === 0 ? textBlock(item.texto) : ''}<div class="t-prog">Pregunta ${i + 1} de ${qs.length}</div>
-          <p class="t-q">${esc(q.q)}</p><div class="t-opts">${q.opciones.map((o, k) => `<button class="t-opt" data-k="${k}">${esc(o)}</button>`).join('')}</div>`;
-        el.querySelectorAll('.t-opt').forEach(btn => btn.addEventListener('click', () => {
-          const k = +btn.dataset.k;
-          if (k === q.correcta) {
-            btn.classList.add('ok');
-            el.querySelectorAll('.t-opt').forEach(x => x.disabled = true);
-            setTimeout(() => {
-              i++;
-              if (i >= qs.length) { state.trivia[item.dia] = { done: true }; save(); showSecret(true); }
-              else ask();
-            }, 600);
-          } else { btn.classList.add('bad'); toast('Casi… ¡inténtalo otra vez! 💫'); setTimeout(() => btn.classList.remove('bad'), 400); }
-        }));
-      }
-      ask();
     },
 
     tarjetas_flip(item, el) {
@@ -564,7 +570,7 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
         last = k;
         const set = () => { out.textContent = item.frases[k]; };
         if (hasGsap && !reduceMotion) {
-          gsap.to(out, { opacity: 0, duration: .15, onComplete: () => { set(); gsap.to(out, { opacity: 1, duration: .25 }); } });
+          gsap.to(out, { opacity: 0, duration: .14, onComplete: () => { set(); gsap.to(out, { opacity: 1, duration: .22 }); } });
         } else set();
       });
     },
@@ -577,68 +583,196 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
       el.innerHTML = `<div class="carta">${esc(item.carta)}<span class="sig">${esc(item.firma)}</span></div>
         <div class="center" style="margin-top:18px"><button class="btn" id="fin-btn"><i class="fa-solid fa-star"></i> Lluvia de estrellas</button></div>`;
       $('#fin-btn').addEventListener('click', stars);
-      setTimeout(stars, 700);
+      setTimeout(stars, 600);
     }
   };
 
-  /* ---------- Cielo Nocturno Calmo (sin movimiento al hacer scroll para no marear) ---------- */
-  const cv = $('#sky'), ctx = cv.getContext('2d');
-  let W, H, DPR, bg = [], shooters = [], confetti = [];
+  /* ---------- Escena Three.js Ultra-Ligera (60fps reales, cero lag, cero mareo) ---------- */
+  let triggerCelebration = () => {};
 
-  function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = innerWidth; H = innerHeight;
-    cv.width = W * DPR; cv.height = H * DPR;
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const small = W < 600;
-    bg = Array.from({ length: small ? 48 : 90 }, () => ({
-      x: Math.random() * W,
-      y: Math.random() * H,
-      r: Math.random() * 1.1 + 0.35,
-      p: Math.random() * 6.28,
-      s: Math.random() * 0.6 + 0.25
-    }));
+  function initSky() {
+    const cv = $('#sky');
+    if (typeof THREE === 'undefined') return;
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: false, powerPreference: 'low-power' });
+    } catch (e) {
+      return;
+    }
+
+    renderer.setPixelRatio(1);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 80);
+    camera.position.z = 22;
+
+    const spCanvas = document.createElement('canvas');
+    spCanvas.width = 32; spCanvas.height = 32;
+    const sctx = spCanvas.getContext('2d');
+    const grad = sctx.createRadialGradient(16, 16, 0, 16, 16, 15);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.3, 'rgba(255,244,210,.75)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    sctx.fillStyle = grad;
+    sctx.fillRect(0, 0, 32, 32);
+    const starTex = new THREE.CanvasTexture(spCanvas);
+
+    /* Estrellas estáticas en el fondo */
+    const isMobile = window.innerWidth < 600;
+    const starCount = isMobile ? 65 : 105;
+    const starGeo = new THREE.BufferGeometry();
+    const starPos = new Float32Array(starCount * 3);
+    const starCol = new Float32Array(starCount * 3);
+    const palette = [
+      new THREE.Color(0xFFF3C4),
+      new THREE.Color(0xEEF4FF),
+      new THREE.Color(0xFFD6DC),
+      new THREE.Color(0xC9F2DE)
+    ];
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 36;
+      starPos[i * 3 + 1] = (Math.random() - 0.5) * 30;
+      starPos[i * 3 + 2] = -6 - Math.random() * 12;
+      const c = palette[i % palette.length];
+      starCol[i * 3] = c.r; starCol[i * 3 + 1] = c.g; starCol[i * 3 + 2] = c.b;
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+    const starMat = new THREE.PointsMaterial({
+      size: 0.55, map: starTex, transparent: true, opacity: 0.85,
+      vertexColors: true, depthWrite: false
+    });
+    scene.add(new THREE.Points(starGeo, starMat));
+
+    /* Copos suaves cayendo con movimiento limpio */
+    const snowCount = isMobile ? 20 : 34;
+    const snowGeo = new THREE.BufferGeometry();
+    const snowPos = new Float32Array(snowCount * 3);
+    const snowVel = [];
+    for (let i = 0; i < snowCount; i++) {
+      snowPos[i * 3] = (Math.random() - 0.5) * 26;
+      snowPos[i * 3 + 1] = (Math.random() - 0.5) * 24;
+      snowPos[i * 3 + 2] = -2 - Math.random() * 6;
+      snowVel.push(0.008 + Math.random() * 0.009);
+    }
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+    const snowMat = new THREE.PointsMaterial({
+      size: 0.44, map: starTex, transparent: true, opacity: 0.65,
+      color: 0xFFF9EC, depthWrite: false
+    });
+    scene.add(new THREE.Points(snowGeo, snowMat));
+
+    /* 4 Cristales 3D ligeros (Lambert sin costo PBR) */
+    const amb = new THREE.AmbientLight(0xffffff, 0.85);
+    const dir = new THREE.DirectionalLight(0xFFE6A3, 0.9);
+    dir.position.set(4, 8, 10);
+    scene.add(amb, dir);
+
+    const gemGeo = new THREE.OctahedronGeometry(0.42, 0);
+    const gemMatGold = new THREE.MeshLambertMaterial({ color: 0xF6D57A, emissive: 0x4A3308, transparent: true, opacity: 0.72 });
+    const gemMatRed = new THREE.MeshLambertMaterial({ color: 0xE24A5B, emissive: 0x3D0E16, transparent: true, opacity: 0.65 });
+    const gems = [];
+    [[-8.2, 7, -5], [8.5, 6, -6], [-8, -6.6, -5], [8.3, -7.2, -6]].forEach(([gx, gy, gz], idx) => {
+      const m = new THREE.Mesh(gemGeo, idx % 2 === 0 ? gemMatGold : gemMatRed);
+      m.position.set(gx, gy, gz);
+      m.scale.set(0.85, 1.25, 0.85);
+      scene.add(m);
+      gems.push(m);
+    });
+
+    const bursts = [];
+    const burstGeo = new THREE.OctahedronGeometry(0.17, 0);
+    const burstMat = new THREE.MeshBasicMaterial({ color: 0xFFF0B5, transparent: true, opacity: 1 });
+
+    let modalPaused = false;
+    let raf3d = null;
+
+    triggerCelebration = () => {
+      if (reduceMotion) return;
+      for (let i = 0; i < 14; i++) {
+        const p = new THREE.Mesh(burstGeo, burstMat.clone());
+        p.position.set((Math.random() - 0.5) * 10, 6 + Math.random() * 4, 0);
+        scene.add(p);
+        bursts.push({
+          mesh: p,
+          vx: (Math.random() - 0.5) * 0.12 - 0.04,
+          vy: -(0.09 + Math.random() * 0.07),
+          life: 1
+        });
+      }
+      startLoop();
+    };
+
+    setSkyModalPaused = paused => {
+      modalPaused = paused;
+      if (!paused) startLoop();
+    };
+
+    function renderFrame() {
+      raf3d = null;
+      if (document.hidden) return;
+      if (modalPaused && bursts.length === 0) return;
+
+      if (!reduceMotion && !modalPaused) {
+        const pos = snowGeo.attributes.position.array;
+        for (let i = 0; i < snowCount; i++) {
+          pos[i * 3 + 1] -= snowVel[i];
+          if (pos[i * 3 + 1] < -12) {
+            pos[i * 3 + 1] = 12;
+            pos[i * 3] = (Math.random() - 0.5) * 26;
+          }
+        }
+        snowGeo.attributes.position.needsUpdate = true;
+
+        for (let i = 0; i < gems.length; i++) {
+          gems[i].rotation.y += i % 2 === 0 ? 0.004 : -0.004;
+        }
+      }
+
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.mesh.position.x += b.vx;
+        b.mesh.position.y += b.vy;
+        b.mesh.rotation.y += 0.05;
+        b.life -= 0.015;
+        b.mesh.material.opacity = Math.max(0, b.life);
+        if (b.life <= 0) {
+          scene.remove(b.mesh);
+          b.mesh.material.dispose();
+          bursts.splice(i, 1);
+        }
+      }
+
+      renderer.render(scene, camera);
+      if (!reduceMotion || bursts.length > 0) {
+        raf3d = requestAnimationFrame(renderFrame);
+      }
+    }
+
+    function startLoop() {
+      if (!raf3d && !document.hidden) raf3d = requestAnimationFrame(renderFrame);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.render(scene, camera);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) startLoop();
+    });
+
+    renderer.render(scene, camera);
+    startLoop();
   }
+
   function stars() {
-    if (reduceMotion) return;
-    const n = 7;
-    for (let i = 0; i < n; i++) setTimeout(() => {
-      shooters.push({ x: Math.random() * W * 1.05, y: -20, vx: -(3.5 + Math.random() * 3), vy: 4 + Math.random() * 3, life: 1 });
-    }, i * 180);
-    const cols = ['#F2CF72', '#EAEEF7', '#CFA06E', '#ffffff'];
-    for (let i = 0; i < (W < 600 ? 35 : 65); i++) confetti.push({ x: W / 2, y: H * .4, vx: (Math.random() - .5) * 7, vy: -Math.random() * 6 - 1.5, g: .15, s: Math.random() * 2.5 + 1.4, c: cols[i % 4], life: 1 });
-    start();
+    triggerCelebration();
   }
-  let raf = null;
-  function start() { if (!raf) raf = requestAnimationFrame(draw); }
-  function draw(t) {
-    ctx.clearRect(0, 0, W, H);
-    bg.forEach(s => {
-      const a = .35 + .45 * Math.abs(Math.sin(t / 1600 * s.s + s.p));
-      ctx.fillStyle = `rgba(255,248,225,${a})`;
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.28); ctx.fill();
-    });
-    shooters = shooters.filter(s => s.life > 0 && s.y < H + 40);
-    shooters.forEach(s => {
-      s.x += s.vx; s.y += s.vy; s.life -= .006;
-      const g = ctx.createLinearGradient(s.x, s.y, s.x - s.vx * 8, s.y - s.vy * 8);
-      g.addColorStop(0, 'rgba(242,207,114,.9)'); g.addColorStop(1, 'rgba(242,207,114,0)');
-      ctx.strokeStyle = g; ctx.lineWidth = 2; ctx.beginPath();
-      ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 8, s.y - s.vy * 8); ctx.stroke();
-    });
-    confetti = confetti.filter(c => c.life > 0);
-    confetti.forEach(c => {
-      c.vy += c.g; c.x += c.vx; c.y += c.vy; c.life -= .01;
-      ctx.globalAlpha = Math.max(c.life, 0); ctx.fillStyle = c.c;
-      ctx.beginPath(); ctx.arc(c.x, c.y, c.s, 0, 6.28); ctx.fill();
-    });
-    ctx.globalAlpha = 1;
-    raf = reduceMotion && !shooters.length && !confetti.length ? null : requestAnimationFrame(draw);
-  }
-  addEventListener('resize', resize);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { cancelAnimationFrame(raf); raf = null; } else start();
-  });
 
   /* ---------- Atajo secreto: 5 toques a la luna ---------- */
   let taps = 0, tapT;
@@ -653,7 +787,7 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
 
   /* ---------- Inicio ---------- */
   document.title = CALENDAR_TITLE + ' ✨';
-  resize(); start();
+  initSky();
   renderGrid(); tick();
   setInterval(tick, 1000);
   setInterval(() => { if (modal.hidden) renderGrid(); }, 60000);
