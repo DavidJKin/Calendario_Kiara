@@ -628,6 +628,345 @@ h1 {
   font-weight: 500; font-size: .92rem; color: #DCE3F4; border-style: dashed;
 }
 
+/* ===== Experiencia Inmersiva 3D: La Flor Nocturna (Día 16) ===== */
+.modal.is-flower { padding: 0; }
+.modal.is-flower .modal-backdrop { background: #06060b; }
+.modal.is-flower .modal-card {
+  width: 100%; max-width: none;
+  height: 100vh; height: 100dvh; max-height: none;
+  border-radius: 0; border: 0; padding: 0;
+  background: #06060b;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  box-shadow: none;
+  overflow-y: auto; overflow-x: hidden;
+}
+.modal.is-flower .modal-close {
+  position: fixed; top: 14px; right: 16px; z-index: 30;
+  width: 40px; height: 40px;
+  background: rgba(255, 255, 255, .1);
+  border: 1px solid rgba(255, 255, 255, .24);
+  color: #F4F0FA;
+}
+
+.fl-track {
+  position: relative; width: 100%;
+  height: 225vh; height: 225dvh;
+  background: #06060b; color: #F2EEF8;
+}
+.fl-sticky {
+  position: sticky; top: 0; width: 100%;
+  height: 100vh; height: 100dvh;
+  overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 18px 18px 16px;
+}
+
+/* Halo bioluminiscente detrás de la flor 3D */
+.fl-aura {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 52%, rgba(155, 132, 238, .24) 0%, rgba(88, 64, 182, .11) 30%, rgba(35, 22, 74, .05) 52%, transparent 70%);
+  opacity: .55;
+  transition: opacity .3s ease;
+}
+.fl-sticky.bloomed .fl-aura { opacity: .82; }
+
+.fl-canvas-wrap {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+}
+.fl-cv {
+  display: block; width: 100%; height: 100%;
+  opacity: 0; transition: opacity .9s ease;
+}
+.fl-cv.ready { opacity: 1; }
+
+.fl-vignette {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(6,6,11,.82) 0%, rgba(6,6,11,.25) 26%, transparent 46%, transparent 66%, rgba(6,6,11,.88) 100%);
+}
+
+.fl-top {
+  position: relative; z-index: 4;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding-right: 48px; min-height: 36px;
+}
+.fl-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .68rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase;
+  color: rgba(236, 230, 250, .82);
+}
+.fl-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #CBB5FA; box-shadow: 0 0 8px #CBB5FA;
+}
+.fl-serie {
+  font-size: .64rem; letter-spacing: .2em; text-transform: uppercase;
+  color: rgba(215, 208, 235, .52); white-space: nowrap;
+}
+
+.fl-copy-wrap {
+  position: relative; z-index: 4;
+  margin-top: 6px; margin-bottom: auto;
+  max-width: 440px; pointer-events: none;
+}
+.fl-copy, .fl-reveal {
+  transition: opacity .5s ease, transform .5s ease;
+}
+.fl-reveal {
+  position: absolute; top: 0; left: 0; right: 0;
+  opacity: 0; transform: translateY(12px);
+}
+.fl-sticky.bloomed .fl-copy {
+  opacity: 0; transform: translateY(-12px);
+}
+.fl-sticky.bloomed .fl-reveal {
+  opacity: 1; transform: translateY(0);
+}
+
+.fl-h2 {
+  font-family: 'Playfair Display', Georgia, serif; font-weight: 400;
+  font-size: clamp(2rem, 8.2vw, 3.6rem);
+  line-height: 1.06; letter-spacing: -.015em;
+  color: #F7F4FC; margin-bottom: 10px;
+}
+.fl-h2 em {
+  display: block; font-style: italic; color: #CBB5FA;
+}
+.fl-sub {
+  font-size: .9rem; font-weight: 500; line-height: 1.55;
+  color: rgba(232, 226, 246, .84); white-space: pre-line;
+  max-width: 34ch;
+}
+.fl-sig {
+  margin-top: 10px; font-size: .78rem; color: rgba(218, 208, 242, .72);
+}
+
+/* Controles inferiores sin superposición en móvil */
+.fl-bottom {
+  position: relative; z-index: 5;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.fl-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.fl-btn-bloom {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 16px; border-radius: 999px;
+  background: rgba(42, 34, 68, .78);
+  border: 1px solid rgba(203, 181, 250, .38);
+  color: #F5F2FC; font-size: .82rem; font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0,0,0,.4);
+  transition: background .2s ease, border-color .2s ease, transform .12s ease;
+}
+.fl-btn-bloom:hover { background: rgba(58, 46, 92, .9); border-color: rgba(203, 181, 250, .65); }
+.fl-btn-bloom:active { transform: scale(.96); }
+.fl-btn-pause {
+  font-size: .76rem; font-weight: 600; color: rgba(224, 216, 244, .68);
+  padding: 6px 8px;
+}
+.fl-btn-pause:hover { color: #F5F2FC; }
+
+.fl-bar-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(255, 255, 255, .11);
+}
+.fl-scroll-cue {
+  display: inline-flex; align-items: center; gap: 9px; text-align: left;
+  color: rgba(235, 230, 248, .82);
+}
+.fl-arrow {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  border: 1px solid rgba(255,255,255,.24);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: .75rem; color: #CBB5FA;
+}
+.fl-cue-txt b {
+  display: block; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase;
+}
+.fl-cue-txt small {
+  display: block; font-size: .7rem; color: rgba(215, 208, 235, .62);
+}
+
+.fl-meter { min-width: 134px; max-width: 168px; flex: 1; }
+.fl-meter-top {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  font-size: .64rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+  color: rgba(226, 218, 245, .74); margin-bottom: 6px;
+}
+.fl-meter-top b { color: #F5F2FC; }
+.fl-meter-track {
+  width: 100%; height: 2px; border-radius: 99px;
+  background: rgba(255, 255, 255, .14); overflow: hidden;
+}
+.fl-meter-fill {
+  width: 20%; height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, #9F84F2, #F6D57A);
+}
+
+@media (min-width: 768px) {
+  .fl-sticky { padding: 28px 44px 24px; }
+  .fl-aura {
+    background:
+      radial-gradient(circle at 66% 48%, rgba(185, 162, 255, .44) 0%, rgba(108, 82, 212, .2) 30%, rgba(35, 22, 74, .1) 52%, transparent 68%);
+  }
+  .fl-vignette {
+    background:
+      linear-gradient(90deg, rgba(6,6,11,.85) 0%, rgba(6,6,11,.45) 38%, transparent 65%),
+      linear-gradient(180deg, rgba(6,6,11,.55) 0%, transparent 22%, transparent 76%, rgba(6,6,11,.85) 100%);
+  }
+  .fl-copy-wrap { margin-top: auto; margin-bottom: auto; }
+  .fl-actions { justify-content: flex-end; }
+}
+
+/* ===== Día 17: Tocadiscos de Vinilo + Galería de Dibujo ===== */
+.vn-deck {
+  display: flex; align-items: center; gap: 14px;
+  padding: 13px 14px; margin-bottom: 16px; border-radius: 20px;
+  background: linear-gradient(155deg, rgba(42, 26, 58, .88) 0%, rgba(20, 16, 44, .94) 100%);
+  border: 1px solid rgba(255, 226, 160, .35);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+.vn-turntable {
+  position: relative; width: 84px; height: 84px; flex-shrink: 0;
+}
+.vn-disc {
+  width: 82px; height: 82px; border-radius: 50%; position: relative;
+  background:
+    radial-gradient(circle, #18141c 0 13%, transparent 13.5%),
+    repeating-radial-gradient(circle, #121017 0 2.5px, #211d29 2.5px 4.5px),
+    conic-gradient(from 30deg, #15121c, #372f47 18%, #15121c 36%, #15121c 50%, #372f47 68%, #15121c 86%, #15121c);
+  background-blend-mode: normal, overlay, normal;
+  border: 1.5px solid rgba(255, 255, 255, .18);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .6);
+  display: flex; align-items: center; justify-content: center;
+  animation: vinylSpin 7s linear infinite;
+  animation-play-state: paused;
+}
+.vn-deck.playing .vn-disc { animation-play-state: running; }
+@keyframes vinylSpin { to { transform: rotate(360deg); } }
+
+.vn-label {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #B83B5E 0%, #6E1D35 75%, #4A1122 100%);
+  border: 1.5px solid #F6D57A;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: .36rem; font-weight: 700; letter-spacing: .06em; color: #FFF3D1;
+  text-align: center; line-height: 1.1; padding: 2px;
+}
+.vn-hole {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #14111d; border: 1px solid rgba(255,255,255,.4); margin-top: 1px;
+}
+/* Aguja del tocadiscos */
+.vn-arm {
+  position: absolute; top: 2px; right: -3px; width: 28px; height: 52px;
+  pointer-events: none; transform-origin: 21px 7px;
+  transform: rotate(-22deg);
+  transition: transform .45s cubic-bezier(.34, 1.3, .64, 1);
+}
+.vn-deck.playing .vn-arm { transform: rotate(4deg); }
+
+.vn-info { flex: 1; min-width: 0; text-align: left; }
+.vn-badge {
+  display: inline-block; font-size: .62rem; font-weight: 700;
+  letter-spacing: .15em; text-transform: uppercase;
+  color: #F6D57A; margin-bottom: 2px;
+}
+.vn-song {
+  font-family: 'Playfair Display', Georgia, serif; font-weight: 500;
+  font-size: 1.06rem; color: #FFF8EA; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.vn-artist {
+  font-size: .8rem; font-weight: 600; color: #CBB8E8; margin-bottom: 8px;
+}
+.vn-controls {
+  display: flex; align-items: center; gap: 9px;
+}
+.vn-play {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(165deg, #FCE7A2, #D9A434);
+  color: #241704; font-size: .78rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 10px rgba(0,0,0,.35);
+}
+.vn-play:active { transform: scale(.93); }
+.vn-prog-wrap { flex: 1; min-width: 0; }
+.vn-bar {
+  width: 100%; height: 6px; border-radius: 99px;
+  background: rgba(255,255,255,.15); overflow: hidden; cursor: pointer;
+}
+.vn-fill {
+  width: 0%; height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, #E25B78, #F6D57A);
+}
+.vn-time {
+  display: flex; justify-content: space-between;
+  font-size: .66rem; font-weight: 600; color: rgba(235, 230, 248, .72);
+  margin-top: 3px;
+}
+
+/* Galería de las 2 fotos del dibujo */
+.art-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;
+}
+.art-tab {
+  padding: 9px 10px; border-radius: 12px; font-size: .82rem; font-weight: 700;
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18);
+  color: #DCE2F2; transition: background .2s, border-color .2s, color .2s;
+}
+.art-tab.on {
+  background: linear-gradient(160deg, rgba(246, 213, 122, .26), rgba(217, 72, 102, .22));
+  border-color: #F6D57A; color: #FFF8E6;
+}
+.art-stage {
+  position: relative; margin: 0 auto 10px; padding: 9px; border-radius: 20px;
+  background: linear-gradient(165deg, rgba(255,255,255,.18), rgba(255,255,255,.05));
+  border: 1px solid rgba(255,255,255,.35); border-top-color: rgba(255,255,255,.72);
+  box-shadow: 0 12px 28px rgba(0,0,0,.42);
+}
+.art-img-btn {
+  display: block; width: 100%; border-radius: 13px; overflow: hidden;
+  background: #fff; position: relative;
+}
+.art-img-btn img {
+  display: block; width: 100%; height: auto; max-height: 46vh;
+  object-fit: contain; background: #1e1e22;
+  transition: opacity .22s ease;
+}
+.art-zoom-tag {
+  position: absolute; right: 8px; bottom: 8px;
+  padding: 3px 9px; border-radius: 999px;
+  background: rgba(15, 13, 32, .78); border: 1px solid rgba(255,255,255,.28);
+  color: #FFF6DC; font-size: .68rem; font-weight: 600;
+}
+.art-cap {
+  text-align: center; font-size: .92rem; font-weight: 600;
+  color: #FCECC2; line-height: 1.45; margin: 8px 0 14px;
+}
+
+/* Visor pantalla completa al tocar el dibujo */
+.art-lightbox {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(5, 5, 12, .94);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 18px;
+}
+.art-lightbox[hidden] { display: none; }
+.art-lightbox img {
+  max-width: 100%; max-height: 82vh; max-height: 82dvh;
+  object-fit: contain; border-radius: 12px;
+  box-shadow: 0 16px 42px rgba(0,0,0,.7);
+}
+.art-lb-close {
+  position: absolute; top: 14px; right: 16px;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3);
+  color: #fff; font-size: 1rem;
+}
+
 /* ===== Responsive ===== */
 @media (min-width: 480px) {
   .grid { --gap: 11px; }

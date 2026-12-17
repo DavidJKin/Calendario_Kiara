@@ -8,9 +8,14 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
   const hasGsap = typeof gsap !== 'undefined';
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- Estado persistente ---------- */
-  let state = { opened: [], trivia: {}, minijuego: {}, esfera: {}, dev: false };
-  try { Object.assign(state, JSON.parse(localStorage.getItem(STORE_KEY)) || {}); } catch (e) {}
+  /* ---------- Estado persistente (en localhost desbloquea las 16 puertas automáticamente; en GitHub Pages respeta la fecha real) ---------- */
+  const isLocalHost = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  let state = { opened: [], trivia: {}, minijuego: {}, esfera: {}, dev: isLocalHost };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (saved) Object.assign(state, saved);
+    if (isLocalHost && (!saved || saved.localDevExplicit !== true)) state.dev = true;
+  } catch (e) {}
   if (!state.minijuego) state.minijuego = {};
   if (!state.esfera) state.esfera = {};
   const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} };
@@ -68,7 +73,23 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
     $('#dev-badge').hidden = !devOn();
   }
 
-  let openingCell = false;
+  let openingCell = false, primedAudio = null;
+  function primeDayAudio(item) {
+    if (!item || !item.audio) return;
+    try {
+      if (primedAudio) { primedAudio.pause(); primedAudio = null; }
+      const a = new Audio(item.audio);
+      a.preload = 'auto';
+      a.volume = 0.05;
+      const startAt = typeof item.inicioSeg === 'number' ? item.inicioSeg : 0;
+      const seekStart = () => { try { if (startAt > 0 && a.currentTime < startAt - 0.5) a.currentTime = startAt; } catch (e) {} };
+      a.addEventListener('loadedmetadata', seekStart, { once: true });
+      const p = a.play();
+      if (p && p.then) p.then(seekStart).catch(() => {});
+      primedAudio = a;
+    } catch (e) {}
+  }
+
   function onCell(item, el) {
     if (!isUnlocked(item.dia)) {
       el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
@@ -76,6 +97,7 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
       return;
     }
     if (openingCell) return;
+    primeDayAudio(item);
     if (hasGsap && !reduceMotion) {
       openingCell = true;
       el.style.zIndex = '6';
@@ -124,22 +146,28 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
   function openModal(item) {
     if (modalCleanup) { modalCleanup(); modalCleanup = null; }
     lastFocus = document.activeElement;
-    body.innerHTML = `<div class="m-day">Día ${item.dia} · ${MESES}</div><h2 id="modal-title" class="m-title">${item.titulo}</h2><div id="m-content"></div>`;
+    const isFlower = item.tipo === 'flor';
+    modal.classList.toggle('is-flower', isFlower);
+    if (isFlower) {
+      body.innerHTML = `<h2 id="modal-title" hidden>${esc(item.titulo)}</h2><div id="m-content"></div>`;
+    } else {
+      body.innerHTML = `<div class="m-day">Día ${item.dia} · ${MESES}</div><h2 id="modal-title" class="m-title">${item.titulo}</h2><div id="m-content"></div>`;
+    }
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    setSkyModalPaused(true);
+    $('.modal-card').scrollTop = 0;
     const contentEl = $('#m-content');
     const fn = RENDERERS[item.tipo] || RENDERERS.imagen;
     fn(item, contentEl);
     if (!state.opened.includes(item.dia)) { state.opened.push(item.dia); save(); }
-    modal.hidden = false;
-    document.body.style.overflow = 'hidden';
-    setSkyModalPaused(true);
     if (hasGsap && !reduceMotion) {
       gsap.fromTo('.modal-card',
-        { opacity: 0, scale: .95, y: 10 },
-        { opacity: 1, scale: 1, y: 0, duration: .24, ease: 'power2.out', clearProps: 'transform' }
+        isFlower ? { opacity: 0 } : { opacity: 0, scale: .95, y: 10 },
+        isFlower ? { opacity: 1, duration: .32, ease: 'power2.out' } : { opacity: 1, scale: 1, y: 0, duration: .24, ease: 'power2.out', clearProps: 'transform' }
       );
       gsap.fromTo('.modal-backdrop', { opacity: 0 }, { opacity: 1, duration: .2 });
     }
-    $('.modal-card').scrollTop = 0;
     renderGridKeepScroll();
   }
 
@@ -147,6 +175,7 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
     if (modalCleanup) { modalCleanup(); modalCleanup = null; }
     const done = () => {
       modal.hidden = true;
+      modal.classList.remove('is-flower');
       document.body.style.overflow = '';
       body.innerHTML = '';
       setSkyModalPaused(false);
@@ -211,6 +240,195 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
 
     imagen(item, el) {
       el.innerHTML = `<div class="frame">${imgTag(item.imagen, item.titulo)}</div>${textBlock(item.texto)}`;
+    },
+
+    dibujo_vinilo(item, el) {
+      const photos = item.fotos && item.fotos.length ? item.fotos : [{ etiqueta: '✨ El dibujo', src: item.imagen || '', pie: '' }];
+      const startSec = typeof item.inicioSeg === 'number' ? item.inicioSeg : 18;
+      let curIdx = 0;
+
+      const armSvg = `<svg class="vn-arm" viewBox="0 0 32 58" aria-hidden="true">
+        <circle cx="23" cy="8" r="6" fill="#D5D9E6" stroke="#5A6075" stroke-width="1.5"/>
+        <path d="M23 8 L19 36 L10 49" fill="none" stroke="#E4E8F2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="6" y="46" width="7" height="9" rx="1.8" transform="rotate(28 9 50)" fill="#F6D57A"/>
+      </svg>`;
+
+      el.innerHTML = `
+        ${textBlock(item.texto)}
+        <div class="vn-deck" id="vn-deck">
+          <div class="vn-turntable" id="vn-disc-btn" role="button" tabindex="0" aria-label="Reproducir o pausar vinilo">
+            <div class="vn-disc">
+              <div class="vn-label">
+                <span>${esc(item.selloDisco || 'KIARA ♥')}</span>
+                <span class="vn-hole"></span>
+              </div>
+            </div>
+            ${armSvg}
+          </div>
+          <div class="vn-info">
+            <span class="vn-badge">♪ ${esc(item.etiquetaVinilo || 'MI CANCIÓN FAVORITA')}</span>
+            <div class="vn-song">${esc(item.cancion || 'I Wanna Be Yours')}</div>
+            <div class="vn-artist">${esc(item.artista || 'Arctic Monkeys')}</div>
+            <div class="vn-controls">
+              <button type="button" class="vn-play" id="vn-play" aria-label="Reproducir o pausar"><i class="fa-solid fa-play"></i></button>
+              <div class="vn-prog-wrap">
+                <div class="vn-bar" id="vn-bar"><div class="vn-fill" id="vn-fill"></div></div>
+                <div class="vn-time"><span id="vn-cur">0:18</span><span id="vn-dur">3:04</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="art-tabs">
+          ${photos.map((f, i) => `<button type="button" class="art-tab ${i === 0 ? 'on' : ''}" data-idx="${i}">${esc(f.etiqueta)}</button>`).join('')}
+        </div>
+
+        <div class="art-stage">
+          <button type="button" class="art-img-btn" id="art-open-lb" aria-label="Ver imagen completa">
+            <img id="art-img" src="${esc(photos[0].src)}" alt="${esc(photos[0].etiqueta)}">
+            <span class="art-zoom-tag"><i class="fa-solid fa-expand"></i> Ver grande</span>
+          </button>
+        </div>
+        <p class="art-cap" id="art-cap">${esc(photos[0].pie || '')}</p>
+
+        <div class="center">
+          <a class="btn" id="art-dl" href="${esc(photos[0].src)}" download="${esc(item.descargaNombre || 'dibujo-kiara.jpg')}">
+            <i class="fa-solid fa-download"></i> Guardar dibujo
+          </a>
+        </div>
+
+        <div class="art-lightbox" id="art-lb" hidden>
+          <button type="button" class="art-lb-close" id="art-lb-close" aria-label="Cerrar vista completa"><i class="fa-solid fa-xmark"></i></button>
+          <img id="art-lb-img" src="${esc(photos[0].src)}" alt="${esc(photos[0].etiqueta)}">
+        </div>`;
+
+      const deck = $('#vn-deck', el);
+      const playBtn = $('#vn-play', el);
+      const discBtn = $('#vn-disc-btn', el);
+      const bar = $('#vn-bar', el);
+      const fill = $('#vn-fill', el);
+      const curEl = $('#vn-cur', el);
+      const durEl = $('#vn-dur', el);
+      const artImg = $('#art-img', el);
+      const artCap = $('#art-cap', el);
+      const lb = $('#art-lb', el);
+      const lbImg = $('#art-lb-img', el);
+
+      const fmt = s => {
+        if (!isFinite(s) || s < 0) return '0:00';
+        const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+        return `${m}:${String(sec).padStart(2, '0')}`;
+      };
+      curEl.textContent = fmt(startSec);
+
+      /* Usa el audio pre-activado en el click o crea uno nuevo */
+      const audio = primedAudio || new Audio(item.audio);
+      primedAudio = null;
+      audio.loop = true;
+
+      let fadeTimer = null;
+      function fadeInVolume() {
+        clearInterval(fadeTimer);
+        let v = Math.max(0.08, audio.volume || 0.08);
+        audio.volume = v;
+        fadeTimer = setInterval(() => {
+          v = Math.min(0.88, v + 0.08);
+          audio.volume = v;
+          if (v >= 0.88) clearInterval(fadeTimer);
+        }, 70);
+      }
+
+      function syncPlayUI() {
+        const playing = !audio.paused;
+        deck.classList.toggle('playing', playing);
+        playBtn.innerHTML = `<i class="fa-solid ${playing ? 'fa-pause' : 'fa-play'}"></i>`;
+      }
+
+      const ensureSeek = () => {
+        if (audio.duration) durEl.textContent = fmt(audio.duration);
+        if (audio.currentTime < startSec - 0.5) {
+          try { audio.currentTime = startSec; } catch (e) {}
+        }
+      };
+      if (audio.readyState >= 1) ensureSeek();
+      else audio.addEventListener('loadedmetadata', ensureSeek, { once: true });
+
+      if (audio.paused) {
+        const p = audio.play();
+        if (p && p.then) p.then(() => { ensureSeek(); fadeInVolume(); syncPlayUI(); }).catch(syncPlayUI);
+      } else {
+        ensureSeek();
+        fadeInVolume();
+        syncPlayUI();
+      }
+
+      const onTime = () => {
+        curEl.textContent = fmt(audio.currentTime);
+        if (audio.duration) {
+          durEl.textContent = fmt(audio.duration);
+          fill.style.width = `${Math.min(100, (audio.currentTime / audio.duration) * 100)}%`;
+        }
+      };
+      audio.addEventListener('timeupdate', onTime);
+      audio.addEventListener('play', syncPlayUI);
+      audio.addEventListener('pause', syncPlayUI);
+
+      function togglePlay() {
+        if (audio.paused) {
+          if (audio.currentTime < 1) { try { audio.currentTime = startSec; } catch (e) {} }
+          audio.volume = 0.88;
+          audio.play().catch(() => {});
+        } else {
+          audio.pause();
+        }
+      }
+      playBtn.addEventListener('click', togglePlay);
+      discBtn.addEventListener('click', togglePlay);
+
+      bar.addEventListener('click', e => {
+        if (!audio.duration) return;
+        const r = bar.getBoundingClientRect();
+        const pct = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+        audio.currentTime = pct * audio.duration;
+      });
+
+      /* Selector entre el dibujo completo y el proceso en Krita */
+      el.querySelectorAll('.art-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          const idx = +tab.dataset.idx;
+          if (idx === curIdx) return;
+          curIdx = idx;
+          el.querySelectorAll('.art-tab').forEach((t, k) => t.classList.toggle('on', k === idx));
+          const f = photos[idx];
+          artImg.style.opacity = '0.25';
+          setTimeout(() => {
+            artImg.src = f.src;
+            artImg.alt = f.etiqueta;
+            lbImg.src = f.src;
+            lbImg.alt = f.etiqueta;
+            artCap.textContent = f.pie || '';
+            artImg.style.opacity = '1';
+          }, 120);
+        });
+      });
+
+      /* Vista ampliada al tocar el dibujo */
+      $('#art-open-lb', el).addEventListener('click', () => { lb.hidden = false; });
+      const closeLb = e => {
+        if (e) e.stopPropagation();
+        lb.hidden = true;
+      };
+      $('#art-lb-close', el).addEventListener('click', closeLb);
+      lb.addEventListener('click', e => { if (e.target === lb) closeLb(e); });
+
+      modalCleanup = () => {
+        clearInterval(fadeTimer);
+        audio.removeEventListener('timeupdate', onTime);
+        audio.removeEventListener('play', syncPlayUI);
+        audio.removeEventListener('pause', syncPlayUI);
+        audio.pause();
+        audio.src = '';
+      };
     },
 
     minijuego(item, el) {
@@ -545,6 +763,516 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
       el.querySelectorAll('.flip').forEach(f => f.addEventListener('click', () => f.classList.toggle('on')));
     },
 
+    flor(item, el) {
+      el.innerHTML = `
+        <div class="fl-track" id="fl-track">
+          <div class="fl-sticky" id="fl-sticky">
+            <div class="fl-aura"></div>
+            <div class="fl-canvas-wrap"><canvas class="fl-cv" id="fl-cv" aria-hidden="true"></canvas></div>
+            <div class="fl-vignette"></div>
+
+            <div class="fl-top">
+              <span class="fl-eyebrow"><span class="fl-dot"></span> ${esc(item.etiqueta || '16 DE DICIEMBRE · PARA KIARA')}</span>
+              <span class="fl-serie">${esc(item.serie || 'NOCTURNA / 016')}</span>
+            </div>
+
+            <div class="fl-copy-wrap">
+              <div class="fl-copy">
+                <h3 class="fl-h2">${esc(item.tituloA || 'Hasta en la noche,')} <em>${esc(item.tituloCursiva || 'tú eres luz.')}</em></h3>
+                <p class="fl-sub">${esc(item.subtitulo || '')}</p>
+                ${item.firma ? `<p class="fl-sig">${esc(item.firma)}</p>` : ''}
+              </div>
+              <div class="fl-reveal">
+                <h3 class="fl-h2">${esc(item.reveladoA || 'Y entre todas las flores…')} <em>${esc(item.reveladoCursiva || 'te elegiría a ti.')}</em></h3>
+                <p class="fl-sub">${esc(item.mensajeFinal || '')}</p>
+                ${item.firma ? `<p class="fl-sig">${esc(item.firma)}</p>` : ''}
+              </div>
+            </div>
+
+            <div class="fl-bottom">
+              <div class="fl-actions">
+                <button type="button" class="fl-btn-bloom" id="fl-toggle">Hacerla florecer ✧</button>
+                <button type="button" class="fl-btn-pause" id="fl-pause">${reduceMotion ? 'Activar movimiento' : 'Pausar movimiento'}</button>
+              </div>
+              <div class="fl-bar-row">
+                <button type="button" class="fl-scroll-cue" id="fl-scroll-cue">
+                  <span class="fl-arrow">↓</span>
+                  <span class="fl-cue-txt">
+                    <b>Desliza despacito</b>
+                    <small>Lo bonito también crece en la oscuridad.</small>
+                  </span>
+                </button>
+                <div class="fl-meter">
+                  <div class="fl-meter-top"><span>Floreciendo</span><b id="fl-pct">20%</b></div>
+                  <div class="fl-meter-track"><div class="fl-meter-fill" id="fl-fill"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+      const scroller = $('.modal-card');
+      const track = $('#fl-track', el);
+      const sticky = $('#fl-sticky', el);
+      const cv = $('#fl-cv', el);
+      const pctEl = $('#fl-pct', el);
+      const fillEl = $('#fl-fill', el);
+      const toggleBtn = $('#fl-toggle', el);
+      const pauseBtn = $('#fl-pause', el);
+      const cueBtn = $('#fl-scroll-cue', el);
+
+      if (typeof THREE === 'undefined') return;
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
+      } catch (e) { return; }
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(39, 1, 0.1, 100);
+      scene.add(new THREE.AmbientLight(0x9785cc, 1.05));
+      const pLight = new THREE.PointLight(0xffc98b, 2.4, 14);
+      pLight.position.set(1, 3.2, 3);
+      scene.add(pLight);
+
+      const flowerRoot = new THREE.Group();
+      scene.add(flowerRoot);
+
+      /* Superficie paramétrica exacta de cada pétalo */
+      function petalPoint(t, across, length, width, curl) {
+        const env = Math.pow(Math.max(0, Math.sin(Math.PI * t)), 0.72);
+        const x = across * width * env * (0.62 + t * 0.6);
+        const z = t * length;
+        const y = 0.05 + curl * Math.pow(t, 1.65) + 0.29 * across * across * env - 0.19 * Math.sin(t * Math.PI);
+        return [x, y, z];
+      }
+
+      function buildPetalGeo(length, width, curl) {
+        const rows = 34, cols = 18;
+        const positions = [], uvs = [], indices = [];
+        for (let r = 0; r <= rows; r++) {
+          const t = r / rows;
+          for (let c = 0; c <= cols; c++) {
+            const u = c / cols;
+            const across = u * 2 - 1;
+            const p = petalPoint(t, across, length, width, curl);
+            positions.push(p[0], p[1], p[2]);
+            uvs.push(u, t);
+          }
+        }
+        const stride = cols + 1;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const a = r * stride + c, b = a + 1, d = a + stride, e = d + 1;
+            indices.push(a, d, b, b, d, e);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      function buildVeinGeo(length, width, curl) {
+        const pts = [];
+        const addCurve = (steps, fn) => {
+          let prev = null;
+          for (let s = 0; s <= steps; s++) {
+            const cur = fn(s / steps);
+            if (prev) pts.push(prev[0], prev[1] + 0.008, prev[2], cur[0], cur[1] + 0.008, cur[2]);
+            prev = cur;
+          }
+        };
+        addCurve(24, s => petalPoint(s, 0, length, width, curl));
+        addCurve(24, s => petalPoint(s, 0.97, length, width, curl));
+        addCurve(24, s => petalPoint(s, -0.97, length, width, curl));
+        [-0.52, 0.52].forEach(ac => addCurve(20, s => petalPoint(0.08 + s * 0.86, ac, length, width, curl)));
+        for (let k = 1; k <= 6; k++) {
+          const t0 = 0.14 + k * 0.11;
+          [-1, 1].forEach(dir => {
+            addCurve(10, s => petalPoint(Math.min(0.97, t0 + s * 0.17), dir * s * 0.92, length, width, curl));
+          });
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+        return geo;
+      }
+
+      function buildPetalStars(length, width, curl) {
+        const pts = [];
+        for (let i = 0; i < 24; i++) {
+          const t = 0.12 + Math.random() * 0.8;
+          const ac = (Math.random() * 2 - 1) * 0.85;
+          const p = petalPoint(t, ac, length, width, curl);
+          pts.push(p[0], p[1] + 0.018, p[2]);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+        return geo;
+      }
+
+      /* Textura radial suave para destellos y halo central */
+      const glowCv = document.createElement('canvas');
+      glowCv.width = 64; glowCv.height = 64;
+      const gctx = glowCv.getContext('2d');
+      const grd = gctx.createRadialGradient(32, 32, 0, 32, 32, 31);
+      grd.addColorStop(0, 'rgba(255,250,235,1)');
+      grd.addColorStop(0.35, 'rgba(235,215,255,.55)');
+      grd.addColorStop(1, 'rgba(180,150,255,0)');
+      gctx.fillStyle = grd;
+      gctx.fillRect(0, 0, 64, 64);
+      const glowTex = new THREE.CanvasTexture(glowCv);
+
+      const VERT = `
+        varying vec2 vUv;
+        varying vec3 vNormalW;
+        varying vec3 vWorldPos;
+        void main() {
+          vUv = uv;
+          vNormalW = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `;
+      const FRAG = `
+        precision highp float;
+        uniform float uTime;
+        uniform float uHue;
+        uniform float uPulse;
+        uniform float uBloom;
+        varying vec2 vUv;
+        varying vec3 vNormalW;
+        varying vec3 vWorldPos;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+
+        void main() {
+          vec3 n = normalize(vNormalW);
+          if (!gl_FrontFacing) n = -n;
+          vec3 eye = normalize(cameraPosition - vWorldPos);
+
+          float mixT = clamp(vUv.x * 0.4 + uHue + sin(vUv.y * 7.0) * 0.14, 0.0, 1.0);
+          vec3 col = mix(vec3(0.13, 0.26, 0.74), vec3(0.44, 0.18, 0.62), mixT);
+
+          float fresnel = pow(1.0 - abs(dot(n, eye)), 2.15);
+          float edge = pow(abs(vUv.x * 2.0 - 1.0), 6.8);
+          float tip = smoothstep(0.8, 1.0, vUv.y);
+          float coreGlow = pow(1.0 - smoothstep(0.0, 0.62, vUv.y), 1.8) * (0.18 + uBloom * 0.25);
+
+          vec3 h1 = normalize(normalize(vec3(0.3, 0.85, 0.45)) + eye);
+          float spec1 = pow(max(dot(n, h1), 0.0), 35.0);
+          vec3 h2 = normalize(normalize(vec3(-0.25, 0.65, -0.3)) + eye);
+          float spec2 = pow(max(dot(n, h2), 0.0), 50.0);
+
+          float wave = 0.5 + 0.5 * sin(vUv.y * 31.0 + sin(vUv.x * 23.0) * 2.0 + uTime * 0.35);
+
+          col += vec3(0.30, 0.45, 0.92) * (fresnel * 1.1 + edge * 0.45 + tip * 0.2);
+          col += vec3(0.62, 0.78, 0.98) * spec1 * 0.78;
+          col += vec3(0.95, 0.48, 0.26) * spec2 * 0.55;
+          col += vec3(0.85, 0.76, 0.96) * coreGlow;
+          col += vec3(0.14, 0.10, 0.24) * wave * 0.14;
+
+          if (hash(floor(vUv * vec2(76.0, 142.0))) > 0.989) {
+            col += vec3(0.95, 0.66, 0.34) * 0.55;
+          }
+          col += uPulse * vec3(0.22, 0.14, 0.34);
+
+          float alpha = clamp(0.20 + fresnel * 0.44 + edge * 0.20 + spec1 * 0.14, 0.18, 0.80);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `;
+
+      const RINGS = [
+        { count: 9, length: 2.72, width: 0.94, curl: 0.61, y: 0.02, angle: 0.05, yaw: 0 },
+        { count: 7, length: 2.13, width: 0.78, curl: 0.81, y: 0.12, angle: -0.16, yaw: 0.35 },
+        { count: 5, length: 1.39, width: 0.56, curl: 0.89, y: 0.22, angle: -0.35, yaw: 0.12 }
+      ];
+
+      const disposables = [glowTex];
+      const petals = [];
+      const veinMats = [];
+
+      const speckMat = new THREE.PointsMaterial({
+        size: 0.05, map: glowTex, color: 0xffcb8c, transparent: true, opacity: 0.58,
+        depthWrite: false, blending: THREE.AdditiveBlending
+      });
+      disposables.push(speckMat);
+
+      RINGS.forEach((ring, rIdx) => {
+        const pGeo = buildPetalGeo(ring.length, ring.width, ring.curl);
+        const vGeo = buildVeinGeo(ring.length, ring.width, ring.curl);
+        const sGeo = buildPetalStars(ring.length, ring.width, ring.curl);
+        const vMat = new THREE.LineBasicMaterial({
+          color: rIdx === 1 ? 0x9aa4f8 : 0xa8bcff,
+          transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        veinMats.push(vMat);
+        disposables.push(pGeo, vGeo, sGeo, vMat);
+
+        for (let i = 0; i < ring.count; i++) {
+          const yawGroup = new THREE.Group();
+          yawGroup.rotation.y = ring.yaw + (i / ring.count) * Math.PI * 2;
+          yawGroup.position.y = ring.y;
+
+          const tiltGroup = new THREE.Group();
+          const sMat = new THREE.ShaderMaterial({
+            vertexShader: VERT,
+            fragmentShader: FRAG,
+            transparent: true,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            uniforms: {
+              uTime: { value: 0 },
+              uHue: { value: rIdx * 0.13 + (i % 3) * 0.08 },
+              uPulse: { value: 0 },
+              uBloom: { value: 0.2 }
+            }
+          });
+          disposables.push(sMat);
+
+          const mesh = new THREE.Mesh(pGeo, sMat);
+          mesh.renderOrder = 2;
+          const veins = new THREE.LineSegments(vGeo, vMat);
+          veins.renderOrder = 3;
+          const specks = new THREE.Points(sGeo, speckMat);
+          specks.renderOrder = 3;
+
+          tiltGroup.add(mesh, veins, specks);
+          yawGroup.add(tiltGroup);
+          flowerRoot.add(yawGroup);
+
+          petals.push({
+            group: tiltGroup,
+            mat: sMat,
+            closed: -0.73 + rIdx * -0.11,
+            open: ring.angle,
+            idx: i + rIdx * 10
+          });
+        }
+      });
+
+      /* Núcleo dorado en espiral Phyllotaxis (125 semillas + 32 estambres + halo luminoso) */
+      const coreGroup = new THREE.Group();
+      flowerRoot.add(coreGroup);
+
+      const seedGeo = new THREE.SphereGeometry(0.052, 8, 6);
+      const seedMat = new THREE.MeshBasicMaterial({ color: 0xffe0a3 });
+      const seeds = new THREE.InstancedMesh(seedGeo, seedMat, 125);
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < 125; i++) {
+        const a = i * 2.399963;
+        const r = Math.sqrt(i / 125) * 0.52;
+        const y = 0.29 + Math.sqrt(Math.max(0, 0.3 - r * r)) * 0.65;
+        dummy.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+        dummy.scale.setScalar(0.7 + (i % 5) * 0.13);
+        dummy.updateMatrix();
+        seeds.setMatrixAt(i, dummy.matrix);
+      }
+      seeds.instanceMatrix.needsUpdate = true;
+      coreGroup.add(seeds);
+
+      const stPositions = [];
+      const beadGeo = new THREE.SphereGeometry(0.032, 6, 4);
+      const beads = new THREE.InstancedMesh(beadGeo, seedMat, 32);
+      for (let i = 0; i < 32; i++) {
+        const a = (i / 32) * Math.PI * 2 + (i % 2) * 0.08;
+        const r0 = 0.44, r1 = 0.68;
+        const y0 = 0.35, y1 = 0.74 + (i % 3) * 0.08;
+        stPositions.push(Math.cos(a) * r0, y0, Math.sin(a) * r0, Math.cos(a) * r1, y1, Math.sin(a) * r1);
+        dummy.position.set(Math.cos(a) * r1, y1, Math.sin(a) * r1);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        beads.setMatrixAt(i, dummy.matrix);
+      }
+      beads.instanceMatrix.needsUpdate = true;
+      const stGeo = new THREE.BufferGeometry();
+      stGeo.setAttribute('position', new THREE.Float32BufferAttribute(stPositions, 3));
+      const stMat = new THREE.LineBasicMaterial({ color: 0xebd0a7, transparent: true, opacity: 0.68 });
+      coreGroup.add(new THREE.LineSegments(stGeo, stMat), beads);
+
+      const coreSpriteMat = new THREE.SpriteMaterial({
+        map: glowTex, color: 0xffcf88, transparent: true, opacity: 0.18,
+        depthWrite: false, blending: THREE.AdditiveBlending
+      });
+      const coreSprite = new THREE.Sprite(coreSpriteMat);
+      coreSprite.position.set(0, 0.52, 0);
+      coreSprite.scale.set(1.7, 1.3, 1);
+      coreGroup.add(coreSprite);
+      disposables.push(seedGeo, seedMat, beadGeo, stGeo, stMat, coreSpriteMat);
+
+      /* Polvo estelar flotando alrededor de la flor */
+      const dustCount = 130;
+      const dustPos = new Float32Array(dustCount * 3);
+      for (let i = 0; i < dustCount; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 2 + Math.random() * 3.8;
+        dustPos[i * 3] = Math.cos(a) * r;
+        dustPos[i * 3 + 1] = -1.6 + Math.random() * 4.2;
+        dustPos[i * 3 + 2] = Math.sin(a) * r;
+      }
+      const dustGeo = new THREE.BufferGeometry();
+      dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+      const dustMat = new THREE.PointsMaterial({
+        size: 0.09, map: glowTex, color: 0xcab6ff, transparent: true, opacity: 0.62,
+        depthWrite: false, blending: THREE.AdditiveBlending
+      });
+      const dustPoints = new THREE.Points(dustGeo, dustMat);
+      scene.add(dustPoints);
+      disposables.push(dustGeo, dustMat);
+
+      /* Lógica de Scroll-to-Bloom (20% -> 100%) + Botones */
+      let amount = 0.2, target = 0.2, manual = null, pulse = 0;
+      let paused = reduceMotion, active = true, rafFl = null, time = 0, lastTs = 0;
+      let autoScrolling = false, autoScrollT = null;
+
+      function syncCamera() {
+        const w = sticky.clientWidth || window.innerWidth;
+        const h = sticky.clientHeight || window.innerHeight;
+        const aspect = w / Math.max(1, h);
+        const mobile = w < 768;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.35 : 1.65));
+        renderer.setSize(w, h);
+        camera.aspect = aspect;
+        camera.updateProjectionMatrix();
+        if (mobile) {
+          camera.position.set(0, 5.3, Math.max(11.6, 8.8 / aspect));
+          camera.lookAt(0, 0.48, 0);
+          flowerRoot.position.set(0, 0, 0);
+        } else {
+          camera.position.set(0, 4.3, 9.8);
+          camera.lookAt(0, 0.55, 0);
+          flowerRoot.position.set(1.55, 0.05, 0);
+        }
+      }
+
+      function getMaxScroll() {
+        return Math.max(1, track.offsetHeight - scroller.clientHeight);
+      }
+
+      function updateTargetFromScroll() {
+        const prog = Math.min(1, Math.max(0, scroller.scrollTop / getMaxScroll()));
+        if (!autoScrolling) manual = null;
+        if (manual === null) target = 0.2 + prog * 0.8;
+      }
+
+      function updateHUD(val) {
+        const pct = Math.round(val * 100);
+        pctEl.textContent = `${pct}%`;
+        fillEl.style.width = `${pct}%`;
+        toggleBtn.textContent = target > 0.92 ? 'Cerrar un poco ✧' : 'Hacerla florecer ✧';
+        sticky.classList.toggle('bloomed', val > 0.8);
+      }
+
+      const onScroll = () => {
+        updateTargetFromScroll();
+        updateHUD(amount);
+        if (paused) renderOnce();
+      };
+      scroller.addEventListener('scroll', onScroll, { passive: true });
+
+      toggleBtn.addEventListener('click', () => {
+        const openNow = !(target > 0.92);
+        manual = openNow ? 1 : 0.2;
+        target = manual;
+        pulse = 1;
+        autoScrolling = true;
+        clearTimeout(autoScrollT);
+        scroller.scrollTo({ top: openNow ? getMaxScroll() : 0, behavior: 'smooth' });
+        autoScrollT = setTimeout(() => { autoScrolling = false; }, 750);
+        updateHUD(target);
+        if (paused) { amount = target; renderOnce(); }
+      });
+
+      cueBtn.addEventListener('click', () => {
+        manual = null;
+        pulse = 0.8;
+        scroller.scrollTo({ top: getMaxScroll(), behavior: 'smooth' });
+      });
+
+      pauseBtn.addEventListener('click', () => {
+        paused = !paused;
+        pauseBtn.textContent = paused ? 'Activar movimiento' : 'Pausar movimiento';
+        if (!paused && !rafFl) { lastTs = 0; rafFl = requestAnimationFrame(animate); }
+      });
+
+      function applyFlowerState(dt) {
+        if (!paused) {
+          time += dt;
+          amount += (target - amount) * (1 - Math.exp(-dt * 5));
+        } else {
+          amount = target;
+        }
+        pulse = Math.max(0, pulse - dt * 0.65);
+
+        const vOp = 0.13 + amount * 0.09 + pulse * 0.09;
+        veinMats.forEach(m => { m.opacity = vOp; });
+        coreSpriteMat.opacity = 0.12 + amount * 0.16 + pulse * 0.12;
+
+        for (let i = 0; i < petals.length; i++) {
+          const p = petals[i];
+          const breath = paused ? 0 : Math.sin(time * 0.7 + p.idx) * 0.012;
+          p.group.rotation.x = p.closed + (p.open - p.closed) * amount + breath;
+          p.mat.uniforms.uTime.value = time;
+          p.mat.uniforms.uPulse.value = pulse;
+          p.mat.uniforms.uBloom.value = amount;
+        }
+
+        const idleYaw = paused ? 0 : time * 0.055;
+        flowerRoot.rotation.y = -0.25 + amount * 0.75 + idleYaw;
+        flowerRoot.rotation.z = -0.14 + (amount - 0.2) * 0.1;
+        if (!paused) {
+          coreGroup.rotation.y = time * 0.035;
+          dustPoints.rotation.y = time * 0.012;
+        }
+        updateHUD(amount);
+      }
+
+      function renderOnce() {
+        applyFlowerState(0.016);
+        renderer.render(scene, camera);
+      }
+
+      let firstFrame = true;
+      function animate(ts) {
+        rafFl = null;
+        if (!active) return;
+        const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+        lastTs = ts;
+        applyFlowerState(dt);
+        renderer.render(scene, camera);
+        if (firstFrame) {
+          firstFrame = false;
+          cv.classList.add('ready');
+        }
+        if (!paused || Math.abs(target - amount) > 0.002 || pulse > 0.01) {
+          rafFl = requestAnimationFrame(animate);
+        }
+      }
+
+      const onResize = () => { syncCamera(); renderOnce(); };
+      window.addEventListener('resize', onResize);
+
+      syncCamera();
+      renderOnce();
+      cv.classList.add('ready');
+      if (!paused) rafFl = requestAnimationFrame(animate);
+
+      modalCleanup = () => {
+        active = false;
+        if (rafFl) cancelAnimationFrame(rafFl);
+        clearTimeout(autoScrollT);
+        scroller.removeEventListener('scroll', onScroll);
+        window.removeEventListener('resize', onResize);
+        disposables.forEach(d => { if (d && d.dispose) d.dispose(); });
+        renderer.dispose();
+      };
+    },
+
     estrella(item, el) {
       el.innerHTML = `<div class="frame star-frame">${imgTag(item.imagen, item.titulo)}</div>
         <p class="star-quote">${esc(item.texto)}</p>`;
@@ -779,7 +1507,7 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
   $('#moon').addEventListener('click', () => {
     taps++; clearTimeout(tapT); tapT = setTimeout(() => taps = 0, 2000);
     if (taps >= 5) {
-      taps = 0; state.dev = !state.dev; save();
+      taps = 0; state.dev = !state.dev; state.localDevExplicit = true; save();
       toast(state.dev ? '🛠️ Modo pruebas activado: todo desbloqueado' : 'Modo pruebas desactivado');
       renderGrid(); tick();
     }

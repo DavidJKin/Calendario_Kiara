@@ -65,19 +65,40 @@ const DAYS = [
     video: "assets/dia15-video.mp4",                             // 👈 tu video (puedes cambiar el archivo)
     texto: "Dale play y quédate un ratito conmigo. 🌙" },
 
-  { dia: 16, tipo: "tarjetas_flip", icono: "fa-clone",
-    titulo: "3 cosas que me encantan de salir contigo",
-    texto: "Toca cada tarjeta para descubrirla.",
-    tarjetas: [                                                  // 👈 EDITA frases
-      { frente: "Uno", dorso: "Cómo se nos pasa el tiempo sin darnos cuenta." },
-      { frente: "Dos", dorso: "Tus ocurrencias en medio de cualquier plan." },
-      { frente: "Tres", dorso: "Que contigo hasta lo simple se siente especial." }
-    ] },
+  { dia: 16, tipo: "flor", icono: "fa-spa",
+    titulo: "Una flor de luz para ti",
+    etiqueta: "16 DE DICIEMBRE · PARA KIARA",
+    serie: "NOCTURNA / 016",
+    tituloA: "Hasta en la noche,",
+    tituloCursiva: "tú eres luz.",
+    subtitulo: "Para ti, Kiara.\nUna flor de estrellas que no se marchita.\nDesliza despacito para verla florecer.",
+    reveladoA: "Y entre todas las flores y estrellas…",
+    reveladoCursiva: "te elegiría a ti.",
+    mensajeFinal: "Qué bonito es coincidir contigo y verte brillar. ✨",
+    firma: "♡ Con todo mi cariño" },
 
-  { dia: 17, tipo: "vale", icono: "fa-ticket",
-    titulo: "Un detalle dulce",
-    texto: "Porque lo dulce combina contigo:",
-    vale: "Vale por un dulce o postre sorpresa la próxima vez que nos veamos" },
+  { dia: 17, tipo: "dibujo_vinilo", icono: "fa-palette",
+    titulo: "Te dibujé con mi canción favorita 🎨",
+    texto: "Hice este dibujo para ti con mis propias manos, acompañado de mi canción favorita en el mundo.",
+    audio: "assets/dia17-iwannabeyours.mp3",
+    inicioSeg: 18,                                               // empieza en 0:18 ("I wanna be your...")
+    cancion: "I Wanna Be Yours",
+    artista: "Arctic Monkeys",
+    etiquetaVinilo: "MI FAVORITA · PARA TI",
+    selloDisco: "KIARA ♥",
+    descargaNombre: "dibujo-para-kiara.jpg",
+    fotos: [
+      {
+        etiqueta: "✨ El dibujo completo",
+        src: "assets/dia17-dibujo.jpg",
+        pie: "Cada detalle lo dibujé pensando en ti (hasta tu collarcito de estrellas ✨)."
+      },
+      {
+        etiqueta: "🖊️ Cómo lo dibujé",
+        src: "assets/dia17-proceso.jpg",
+        pie: "Trazo por trazo y capa por capa, hecho por mí con todo mi cariño."
+      }
+    ] },
 
   { dia: 18, tipo: "polaroid", icono: "fa-camera-retro",
     titulo: "Lo que me pone feliz",
