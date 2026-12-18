@@ -100,12 +100,29 @@ const DAYS = [
       }
     ] },
 
-  { dia: 18, tipo: "polaroid", icono: "fa-camera-retro",
+  { dia: 18, tipo: "constelacion", icono: "fa-star",
     titulo: "Lo que me pone feliz",
     imagen: "assets/dia18-recuerdo.jpg",                         // 👈 foto
     proporcion: "9 / 16",                                        // forma de la foto en la polaroid (1 = cuadrada)
     pie: "Verte a ti me pone feliz 💛",                          // 👈 texto a mano
-    texto: "" },
+    texto: "",
+    estrella: {                                                   // ★ Canción al completar
+      spotifyId: "0FDzzruyVECATHXKHFs9eJ",
+      titulo: "A Sky Full of Stars",
+      artista: "Coldplay"
+    },
+    constelacion: {                                               // Osa Mayor: cola y cuenco
+      estrellas: [
+        { x: 38, y: 55, nombre: "Alkaid" },
+        { x: 76, y: 79, nombre: "Mizar" },
+        { x: 116, y: 103, nombre: "Alioth" },
+        { x: 160, y: 116, nombre: "Megrez" },
+        { x: 226, y: 73, nombre: "Dubhe" },
+        { x: 224, y: 163, nombre: "Merak" },
+        { x: 162, y: 158, nombre: "Phecda" }
+      ],
+      orden: [0, 1, 2, 3, 4, 5, 6, 3]
+    } },
 
   { dia: 19, tipo: "descargable", icono: "fa-mobile-screen",
     titulo: "Un fondo para ti",

@@ -239,6 +239,9 @@ h1 {
 .cell.shake { animation: shake .32s ease; }
 @keyframes shake { 25%,75% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
 
+/* Shake global para canvas u otros elementos */
+.shake { animation: shake .3s ease; }
+
 /* Stickers Navideños Ligeros (sin drop-shadow costoso) */
 .stk { position: absolute; pointer-events: none; z-index: 4; }
 .s-moon { width: 58px; right: -8px; top: -22px; transform: rotate(8deg); }
@@ -447,6 +450,65 @@ h1 {
   font-family: var(--font-body); font-weight: 700; font-size: 1.02rem;
   text-align: center; margin-top: 12px; line-height: 1.35; color: #3A2C1E;
   overflow-wrap: anywhere;
+}
+
+/* Estrella en la polaroid (Día 18) */
+.polaroid-star {
+  position: absolute; top: 18px; right: 18px; z-index: 3;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: linear-gradient(145deg, #FFEFBA 0%, #F6D57A 55%, #E0B84E 100%);
+  border: 2px solid rgba(255,255,255,.6);
+  box-shadow:
+    0 4px 12px rgba(0,0,0,.25),
+    inset 0 1px 2px rgba(255,255,255,.7),
+    0 0 18px rgba(246, 213, 122, .5);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: transform .15s ease, box-shadow .2s ease;
+  animation: starPulse 2.5s ease-in-out infinite;
+}
+.polaroid-star:hover { transform: scale(1.12); box-shadow: 0 6px 18px rgba(0,0,0,.3), inset 0 1px 2px rgba(255,255,255,.8), 0 0 24px rgba(246, 213, 122, .7); }
+.polaroid-star:active { transform: scale(.95); }
+.polaroid-star:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@keyframes starPulse { 0%,100% { box-shadow: 0 4px 12px rgba(0,0,0,.25), inset 0 1px 2px rgba(255,255,255,.7), 0 0 18px rgba(246, 213, 122, .5); } 50% { box-shadow: 0 4px 12px rgba(0,0,0,.25), inset 0 1px 2px rgba(255,255,255,.7), 0 0 28px rgba(246, 213, 122, .85); } }
+
+@media (max-width: 380px) {
+  .polaroid-star { top: 12px; right: 12px; width: 34px; height: 34px; }
+}
+
+/* ===== Constelación (Día 18) ===== */
+.constelacion-wrap {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+}
+.constelacion-canvas-wrap {
+  position: relative; width: 300px; height: 300px; border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(20, 15, 40, .6) 0%, rgba(5, 5, 15, .95) 70%);
+  border: 1px solid rgba(255, 230, 158, .3);
+  box-shadow:
+    0 12px 28px rgba(0,0,0,.5),
+    inset 0 1px 1px rgba(255,255,255,.15);
+  overflow: hidden;
+}
+.constelacion-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.constelacion-hint {
+  font-size: .85rem; font-weight: 600; color: #FFE8A3; text-align: center;
+  max-width: 280px; line-height: 1.4;
+}
+.constelacion-hint i { color: var(--gold); margin-right: 6px; }
+
+/* Estado completado: foto + Spotify */
+.constelacion-reveal {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  width: 100%; max-width: 340px;
+  animation: revealFade .6s ease-out forwards;
+}
+@keyframes revealFade { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+.constelacion-reveal .polaroid { transform: rotate(-1.5deg); box-shadow: 0 16px 32px rgba(0,0,0,.5); }
+.constelacion-reveal .spotify { width: 100%; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 22px rgba(0,0,0,.38); border: 1px solid rgba(255,255,255,.28); }
+.constelacion-reveal .spotify iframe { width: 100%; height: 152px; border: 0; display: block; }
+.constelacion-reveal .m-note { text-align: center; font-size: .82rem; color: #DCE3F2; }
+
+@media (max-width: 380px) {
+  .constelacion-canvas-wrap { width: 260px; height: 260px; }
 }
 
 /* Wallpaper (Día 19) */
@@ -987,3 +1049,28 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Día 18: constelación de cristal */
+.constelacion-canvas-wrap {
+  width: min(340px, calc(100vw - 56px));
+  height: auto;
+  aspect-ratio: 1;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(138,199,255,.2), transparent 56%),
+    radial-gradient(ellipse at 50% 100%, rgba(176,157,255,.16), transparent 64%),
+    linear-gradient(150deg, rgba(15,28,66,.92), rgba(7,10,28,.98));
+  border: 1px solid rgba(191,231,255,.48);
+  border-radius: 24px;
+  box-shadow: 0 0 0 4px rgba(145,197,255,.05), 0 16px 38px rgba(0,0,0,.42),
+    0 0 30px rgba(117,187,255,.18), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.constelacion-canvas { cursor: pointer; filter: drop-shadow(0 0 12px rgba(140,205,255,.12)); }
+.constelacion-hint { color: #DCEEFF; text-shadow: 0 0 14px rgba(139,200,255,.18); }
+.constelacion-hint b { color: #FFF0C5; }
+.constelacion-player-preload {
+  position: fixed !important; left: -10000px !important; top: 0 !important;
+  width: 300px !important; height: 152px !important; max-height: none !important;
+  overflow: hidden !important; opacity: 0 !important; visibility: hidden !important;
+  pointer-events: none !important; z-index: -1 !important;
+}
+.constelacion-player-target { width: 100%; max-width: 340px; }

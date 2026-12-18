@@ -211,6 +211,51 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
     return `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" onerror="this.outerHTML=this.dataset.ph" data-ph="${esc(ph)}">`;
   }
 
+  let spotifyIframeApiPromise = null;
+  function getSpotifyIframeApi() {
+    if (spotifyIframeApiPromise) return spotifyIframeApiPromise;
+    spotifyIframeApiPromise = new Promise(resolve => {
+      let settled = false;
+      const previousReady = window.onSpotifyIframeApiReady;
+      window.onSpotifyIframeApiReady = api => {
+        try { if (typeof previousReady === 'function') previousReady(api); } catch (e) {}
+        if (!settled) { settled = true; resolve(api); }
+      };
+      const script = document.createElement('script');
+      script.src = 'https://open.spotify.com/embed/iframe-api/v1';
+      script.async = true;
+      script.onerror = () => { if (!settled) { settled = true; resolve(null); } };
+      document.head.appendChild(script);
+    });
+    return spotifyIframeApiPromise;
+  }
+
+  /* Helper para re-renderizar la polaroid (día 18) al volver de Spotify */
+  function renderPolaroid(item, el) {
+    const star = item.estrella;
+    const starHtml = star ? `
+      <button class="polaroid-star" aria-label="Escuchar ${esc(star.titulo)} de ${esc(star.artista)}" tabindex="0">
+        <svg viewBox="0 0 100 100" width="28" height="28" aria-hidden="true">
+          <path d="M50 6l12 28 30 3-23 20 7 30-26-16-26 16 7-30L8 37l30-3z" fill="#F6D57A" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/>
+        </svg>
+      </button>` : '';
+    el.innerHTML = `<div class="polaroid">${imgTag(item.imagen, item.titulo)}${starHtml}<p>${esc(item.pie)}</p></div>${textBlock(item.texto)}`;
+    const im = el.querySelector('.polaroid img'); if (im) im.style.aspectRatio = item.proporcion || '1';
+    if (star) {
+      const btn = el.querySelector('.polaroid-star');
+      const openSpotify = () => {
+        const embedUrl = `https://open.spotify.com/embed/track/${star.spotifyId}?theme=0`;
+        el.innerHTML = `
+          <div class="polaroid">${imgTag(item.imagen, item.titulo)}<p>${esc(item.pie)}</p></div>
+          <div class="spotify" style="margin-top:16px"><iframe src="${embedUrl}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify" style="width:100%;height:152px;border:0;border-radius:12px;display:block"></iframe></div>
+          <div class="center" style="margin-top:12px"><button class="btn ghost" id="star-back"><i class="fa-solid fa-arrow-left"></i> Volver</button></div>`;
+        $('#star-back', el).addEventListener('click', () => renderPolaroid(item, el));
+      };
+      btn.addEventListener('click', openSpotify);
+      btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSpotify(); } });
+    }
+  }
+
   /* ---------- Renderers por tipo ---------- */
   const RENDERERS = {
     vale(item, el) {
@@ -1279,8 +1324,404 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
     },
 
     polaroid(item, el) {
-      el.innerHTML = `<div class="polaroid">${imgTag(item.imagen, item.titulo)}<p>${esc(item.pie)}</p></div>${textBlock(item.texto)}`;
-      const im = el.querySelector('.polaroid img'); if (im) im.style.aspectRatio = item.proporcion || '1';
+      renderPolaroid(item, el);
+    },
+
+    constelacion(item, el) {
+      const cfg = item.constelacion || {};
+      const starPositions = cfg.estrellas || [
+        { x: 38, y: 55 }, { x: 76, y: 79 }, { x: 116, y: 103 },
+        { x: 160, y: 116 }, { x: 226, y: 73 }, { x: 224, y: 163 }, { x: 162, y: 158 }
+      ];
+      const N = starPositions.length;
+      const order = cfg.orden || Array.from({ length: N }, (_, i) => i).concat(0);
+      const star = item.estrella;
+
+      const pts = starPositions.map((p, idx) => ({ ...p, idx }));
+      let currentStep = -1; // índice de la última estrella tocada; -1 antes de empezar
+      let completed = false;
+      let lines = []; // {from, to, progress}
+      let activeLine = null;
+      let rafId = null;
+      let revealTimer = null;
+      let audioCtx = null;
+
+      // Sonido "ding" suave
+      function playDing(freq = 880) {
+        if (reduceMotion) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.4);
+        } catch (e) {}
+      }
+
+      // Dibujar en canvas
+      const canvas = document.createElement('canvas');
+      canvas.width = 300; canvas.height = 300;
+      canvas.className = 'constelacion-canvas';
+      const ctx = canvas.getContext('2d');
+      let spotifyController = null;
+      let autoplayRequested = false;
+      let spotifyApiFailed = false;
+      let revealShown = false;
+      let playerActive = true;
+      const playerWrap = document.createElement('div');
+      playerWrap.className = 'spotify constelacion-player-preload';
+      playerWrap.setAttribute('aria-hidden', 'true');
+      const playerMount = document.createElement('div');
+      playerMount.id = `constelacion-player-${item.dia}`;
+      playerWrap.appendChild(playerMount);
+
+      function requestSongPlayback() {
+        autoplayRequested = true;
+        if (spotifyController) {
+          try { spotifyController.play(); } catch (e) {}
+        }
+      }
+
+      function showSpotifyFallback() {
+        if (!spotifyApiFailed || !revealShown || playerWrap.querySelector('iframe')) return;
+        const iframe = document.createElement('iframe');
+        iframe.src = `https://open.spotify.com/embed/track/${encodeURIComponent(star.spotifyId)}?theme=0`;
+        iframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+        iframe.loading = 'lazy';
+        iframe.title = `Spotify: ${star.titulo}`;
+        playerWrap.replaceChildren(iframe);
+      }
+
+      function prepareSpotifyPlayer() {
+        getSpotifyIframeApi().then(api => {
+          if (!api || !playerActive || !playerMount.isConnected) {
+            spotifyApiFailed = true;
+            showSpotifyFallback();
+            return;
+          }
+          try {
+            api.createController(playerMount, {
+              uri: `spotify:track:${star.spotifyId}`,
+              width: '100%',
+              height: '152'
+            }, controller => {
+              if (!playerActive) { try { controller.destroy(); } catch (e) {} return; }
+              spotifyController = controller;
+              controller.addListener('ready', () => {
+                if (autoplayRequested) requestSongPlayback();
+              });
+              if (autoplayRequested) requestSongPlayback();
+            });
+          } catch (e) {
+            spotifyApiFailed = true;
+            showSpotifyFallback();
+          }
+        }).catch(() => {
+          spotifyApiFailed = true;
+          showSpotifyFallback();
+        });
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, 300, 300);
+
+        // Polvo de estrellas tenue alrededor de la figura.
+        for (let i = 0; i < 28; i++) {
+          const x = (i * 83 + 19) % 300;
+          const y = (i * 137 + 41) % 300;
+          const size = i % 5 === 0 ? 2 : 1.2;
+          ctx.fillStyle = i % 3 === 0 ? 'rgba(196,235,255,.7)' : 'rgba(255,239,196,.48)';
+          ctx.beginPath();
+          ctx.arc(x, y, size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Guía tenue de la Osa Mayor detrás de los tramos que ya conectó.
+        ctx.beginPath();
+        for (let i = 0; i < order.length - 1; i++) {
+          const from = pts[order[i]], to = pts[order[i + 1]];
+          ctx.moveTo(from.x, from.y);
+          ctx.lineTo(to.x, to.y);
+        }
+        ctx.setLineDash([3, 7]);
+        ctx.strokeStyle = 'rgba(183,220,255,.2)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Líneas completadas
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        lines.forEach(l => {
+          const gradient = ctx.createLinearGradient(l.from.x, l.from.y, l.to.x, l.to.y);
+          gradient.addColorStop(0, '#B5F1FF');
+          gradient.addColorStop(.55, '#F5F2FF');
+          gradient.addColorStop(1, '#C6B8FF');
+          ctx.strokeStyle = gradient;
+          ctx.globalAlpha = .96;
+          ctx.shadowColor = 'rgba(139,211,255,.85)';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.moveTo(l.from.x, l.from.y);
+          ctx.lineTo(l.to.x, l.to.y);
+          ctx.stroke();
+        });
+        ctx.shadowBlur = 0;
+
+        // Línea en progreso (animando)
+        if (activeLine && !completed) {
+          const from = activeLine.from;
+          const to = activeLine.to;
+          const prog = lineProgress; // 0..1
+          const glow = ctx.createLinearGradient(from.x, from.y, to.x, to.y);
+          glow.addColorStop(0, '#FFF4C9');
+          glow.addColorStop(1, '#8BE4FF');
+          ctx.strokeStyle = glow;
+          ctx.globalAlpha = .95;
+          ctx.shadowColor = 'rgba(156,226,255,.9)';
+          ctx.shadowBlur = 12;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(from.x, from.y);
+          ctx.lineTo(from.x + (to.x - from.x) * prog, from.y + (to.y - from.y) * prog);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+
+        // Estrellas de cristal numeradas.
+        pts.forEach((p, i) => {
+          const isNext = !completed && currentStep < N && i === order[currentStep + 1];
+          const isConnected = lines.some(l => l.from.idx === i || l.to.idx === i);
+          const isSelected = currentStep >= 0 && order[currentStep] === i;
+          const r = isNext ? 15 : (isConnected || isSelected ? 13 : 11.5);
+
+          // Halo frío y suave sobre el siguiente punto.
+          if (isNext) {
+            const halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 27);
+            halo.addColorStop(0, 'rgba(194,240,255,.5)');
+            halo.addColorStop(1, 'rgba(194,240,255,0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 27, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.shadowColor = isNext ? 'rgba(139,223,255,.95)' : 'rgba(188,206,255,.55)';
+          ctx.shadowBlur = isNext ? 16 : 8;
+          const grad = ctx.createLinearGradient(-r, -r, r, r);
+          grad.addColorStop(0, '#FFFFFF');
+          grad.addColorStop(.35, '#C8F2FF');
+          grad.addColorStop(.7, '#D7CCFF');
+          grad.addColorStop(1, '#8EB8EE');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(0, -r);
+          ctx.lineTo(r * .34, -r * .34);
+          ctx.lineTo(r, 0);
+          ctx.lineTo(r * .34, r * .34);
+          ctx.lineTo(0, r);
+          ctx.lineTo(-r * .34, r * .34);
+          ctx.lineTo(-r, 0);
+          ctx.lineTo(-r * .34, -r * .34);
+          ctx.closePath();
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = 'rgba(255,255,255,.92)';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, -r);
+          ctx.lineTo(0, r);
+          ctx.moveTo(-r, 0);
+          ctx.lineTo(r, 0);
+          ctx.moveTo(-r * .34, -r * .34);
+          ctx.lineTo(r * .34, r * .34);
+          ctx.moveTo(r * .34, -r * .34);
+          ctx.lineTo(-r * .34, r * .34);
+          ctx.strokeStyle = 'rgba(255,255,255,.48)';
+          ctx.lineWidth = .8;
+          ctx.stroke();
+
+          // Número
+          ctx.fillStyle = '#18254A';
+          ctx.font = '700 10px Quicksand, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const num = i + 1;
+          ctx.fillText(String(num), 0, 1);
+          ctx.restore();
+
+          if (p.nombre) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(220,238,255,.8)';
+            ctx.font = '9px Quicksand, sans-serif';
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = p.x > 200 ? 'right' : 'left';
+            ctx.fillText(p.nombre, p.x + (p.x > 200 ? -15 : 15), p.y + 14);
+            ctx.restore();
+          }
+        });
+
+        ctx.globalAlpha = 1;
+      }
+
+      let lineProgress = 0;
+      let animatingLine = false;
+      function animateLine() {
+        animatingLine = true;
+        const start = performance.now();
+        const dur = 450;
+        function frame(now) {
+          const t = Math.min(1, (now - start) / dur);
+          lineProgress = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // easeInOutQuad
+          draw();
+          if (t < 1) rafId = requestAnimationFrame(frame);
+          else {
+            animatingLine = false;
+            lineProgress = 0;
+            completeStep();
+          }
+        }
+        rafId = requestAnimationFrame(frame);
+      }
+
+      function completeStep() {
+        lines.push({ from: activeLine.from, to: activeLine.to, progress: 1 });
+        activeLine = null;
+        currentStep++;
+        playDing(660 + currentStep * 60);
+
+        if (currentStep >= N) {
+          // Deja la constelación completa a la vista cinco segundos.
+          completed = true;
+          hint.innerHTML = '<i class="fa-solid fa-sparkles"></i> ¡Osa Mayor completa! Mira cómo brillan sus estrellas ✨';
+          draw();
+          revealTimer = setTimeout(() => showReveal(), 5000);
+        } else {
+          // Espera a que la persona toque la siguiente estrella.
+          draw();
+        }
+      }
+
+      function showReveal() {
+        revealShown = true;
+        triggerCelebration();
+        el.innerHTML = `
+          <div class="constelacion-wrap">
+            <div class="constelacion-reveal">
+              <div class="polaroid">${imgTag(item.imagen, item.titulo)}<p>${esc(item.pie)}</p></div>
+              <div class="constelacion-player-target"></div>
+              <p class="m-note"><i class="fa-solid fa-star"></i> Tu constelación brilló. Ahora suena nuestra canción. <i class="fa-solid fa-star"></i></p>
+            </div>
+          </div>`;
+        const playerTarget = $('.constelacion-player-target', el);
+        playerWrap.classList.remove('constelacion-player-preload');
+        playerWrap.setAttribute('aria-hidden', 'false');
+        playerTarget.appendChild(playerWrap);
+        showSpotifyFallback();
+        const im = el.querySelector('.polaroid img'); if (im) im.style.aspectRatio = item.proporcion || '9/16';
+      }
+
+      // Hit test - radio 30px
+      const HIT_R = 30;
+      function getPointAt(x, y) {
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          const dx = x - p.x, dy = y - p.y;
+          if (dx * dx + dy * dy < HIT_R * HIT_R) return i;
+        }
+        return -1;
+      }
+
+      function handleTap(clientX, clientY) {
+        if (completed || animatingLine) return;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        // Convierte coordenadas de pantalla al espacio interno 300x300 del canvas.
+        const x = (clientX - rect.left) * (canvas.width / rect.width);
+        const y = (clientY - rect.top) * (canvas.height / rect.height);
+        const hit = getPointAt(x, y);
+        const expected = order[currentStep + 1];
+        if (hit === expected) {
+          if (currentStep < 0) {
+            // El primer toque selecciona la estrella inicial.
+            currentStep = 0;
+            playDing(720);
+            draw();
+          } else {
+            // La última pulsación es un gesto del usuario: iniciar aquí permite
+            // al navegador autorizar el audio cuando termine de trazarse la línea.
+            if (currentStep === N - 1) requestSongPlayback();
+            activeLine = { from: pts[order[currentStep]], to: pts[expected] };
+            animateLine();
+          }
+        } else if (hit >= 0) {
+          // Error: shake canvas
+          canvas.style.animation = 'shake .3s ease';
+          setTimeout(() => canvas.style.animation = '', 300);
+          playDing(220);
+        }
+      }
+
+      // Pointerdown sirve para mouse, lápiz y pantalla táctil con la misma coordenada.
+      canvas.addEventListener('pointerdown', e => {
+        if (e.button !== 0 || e.isPrimary === false) return;
+        e.preventDefault();
+        handleTap(e.clientX, e.clientY);
+      });
+
+      // Debug visual: dibuja círculos de hit-test
+      if (false) { // cámbialo a true para ver zonas de toque
+        const debugCanvas = document.createElement('canvas');
+        debugCanvas.width = 300; debugCanvas.height = 300;
+        debugCanvas.style.position = 'absolute'; debugCanvas.style.left = 0; debugCanvas.style.top = 0; debugCanvas.style.pointerEvents = 'none'; debugCanvas.style.zIndex = 10;
+        const dctx = debugCanvas.getContext('2d');
+        pts.forEach(p => {
+          dctx.beginPath(); dctx.arc(p.x, p.y, HIT_R, 0, Math.PI * 2); dctx.strokeStyle = 'rgba(255,0,0,0.5)'; dctx.stroke();
+        });
+        canvas.parentElement.style.position = 'relative';
+        canvas.parentElement.appendChild(debugCanvas);
+      }
+
+      // Hint texto
+      const hint = document.createElement('p');
+      hint.className = 'constelacion-hint';
+      const sequence = order.map(i => i + 1).join(' → ');
+      hint.innerHTML = `<i class="fa-solid fa-hand-sparkles"></i> Forma la Osa Mayor: <b>${sequence}</b> ✨`;
+
+      el.innerHTML = '<div class="constelacion-wrap"><div class="constelacion-canvas-wrap"></div></div>';
+      const wrap = el.querySelector('.constelacion-wrap');
+      wrap.querySelector('.constelacion-canvas-wrap').appendChild(canvas);
+      wrap.appendChild(hint);
+      wrap.appendChild(playerWrap);
+      prepareSpotifyPlayer();
+
+      // Draw inicial
+      draw();
+
+      modalCleanup = () => {
+        playerActive = false;
+        if (rafId) cancelAnimationFrame(rafId);
+        if (revealTimer) clearTimeout(revealTimer);
+        if (audioCtx && audioCtx.close) { try { audioCtx.close(); } catch (e) {} }
+        if (spotifyController) {
+          try { spotifyController.pause(); spotifyController.destroy(); } catch (e) {}
+          spotifyController = null;
+        }
+      };
     },
 
     descargable(item, el) {
