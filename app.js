@@ -10,7 +10,7 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
 
   /* ---------- Estado persistente (en localhost desbloquea las 16 puertas automáticamente; en GitHub Pages respeta la fecha real) ---------- */
   const isLocalHost = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  let state = { opened: [], trivia: {}, minijuego: {}, esfera: {}, dev: isLocalHost };
+  let state = { opened: [], trivia: {}, minijuego: {}, esfera: {}, frasco: {}, dev: isLocalHost };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY));
     if (saved) Object.assign(state, saved);
@@ -18,6 +18,7 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
   } catch (e) {}
   if (!state.minijuego) state.minijuego = {};
   if (!state.esfera) state.esfera = {};
+  if (!state.frasco) state.frasco = {};
   const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} };
 
   const devOn = () => DEV_MODE || state.dev;
@@ -140,15 +141,21 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
 
   /* ---------- Modal Liquid Glass (pausa fondo WebGL mientras está abierto para máxima fluidez) ---------- */
   const modal = $('#modal'), body = $('#modal-body');
-  let lastFocus = null, modalCleanup = null;
+  let lastFocus = null, modalCleanup = null, documentOverflow = '';
   let setSkyModalPaused = () => {};
 
   function openModal(item) {
     if (modalCleanup) { modalCleanup(); modalCleanup = null; }
     lastFocus = document.activeElement;
     const isFlower = item.tipo === 'flor';
+    const isBloom = item.tipo === 'bloom';
     modal.classList.toggle('is-flower', isFlower);
-    if (isFlower) {
+    modal.classList.toggle('is-bloom', isBloom);
+    if (isBloom) {
+      documentOverflow = document.documentElement.style.overflow;
+      document.documentElement.style.overflow = 'hidden';
+    }
+    if (isFlower || isBloom) {
       body.innerHTML = `<h2 id="modal-title" hidden>${esc(item.titulo)}</h2><div id="m-content"></div>`;
     } else {
       body.innerHTML = `<div class="m-day">Día ${item.dia} · ${MESES}</div><h2 id="modal-title" class="m-title">${item.titulo}</h2><div id="m-content"></div>`;
@@ -162,9 +169,10 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
     fn(item, contentEl);
     if (!state.opened.includes(item.dia)) { state.opened.push(item.dia); save(); }
     if (hasGsap && !reduceMotion) {
+      if (isFlower || isBloom) gsap.set('.modal-card', { clearProps: 'transform' });
       gsap.fromTo('.modal-card',
-        isFlower ? { opacity: 0 } : { opacity: 0, scale: .95, y: 10 },
-        isFlower ? { opacity: 1, duration: .32, ease: 'power2.out' } : { opacity: 1, scale: 1, y: 0, duration: .24, ease: 'power2.out', clearProps: 'transform' }
+        isFlower || isBloom ? { opacity: 0 } : { opacity: 0, scale: .95, y: 10 },
+        isFlower || isBloom ? { opacity: 1, duration: .32, ease: 'power2.out' } : { opacity: 1, scale: 1, y: 0, duration: .24, ease: 'power2.out', clearProps: 'transform' }
       );
       gsap.fromTo('.modal-backdrop', { opacity: 0 }, { opacity: 1, duration: .2 });
     }
@@ -174,8 +182,9 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
   function closeModal() {
     if (modalCleanup) { modalCleanup(); modalCleanup = null; }
     const done = () => {
+      if (modal.classList.contains('is-bloom')) document.documentElement.style.overflow = documentOverflow;
       modal.hidden = true;
-      modal.classList.remove('is-flower');
+      modal.classList.remove('is-flower', 'is-bloom');
       document.body.style.overflow = '';
       body.innerHTML = '';
       setSkyModalPaused(false);
@@ -188,6 +197,10 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
   }
   modal.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+  window.addEventListener('message', e => {
+    const frame = modal.querySelector('.bloom-frame');
+    if (!modal.hidden && frame && e.source === frame.contentWindow && e.data && e.data.type === 'bloom-close') closeModal();
+  });
 
   function renderGridKeepScroll() {
     document.querySelectorAll('.cell').forEach(c => {
@@ -258,6 +271,13 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
 
   /* ---------- Renderers por tipo ---------- */
   const RENDERERS = {
+    bloom(item, el) {
+      const frame = document.createElement('iframe');
+      frame.className = 'bloom-frame';
+      frame.title = item.titulo;
+      frame.src = 'bloom/site/index.html?v=21';
+      el.appendChild(frame);
+    },
     vale(item, el) {
       const code = `VALE-${RECIPIENT.toUpperCase()}-${String(item.dia).padStart(2, '0')}`;
       const hero = item.imagen ? `<div class="sparkle-wrap"><div class="sticker-card">${imgTag(item.imagen, item.titulo)}</div>${[0,1,2,3,4,5,6,7].map(i => `<i class="fa-solid fa-star sp sp${i}"></i>`).join('')}</div>` : '';
@@ -1321,6 +1341,145 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
     estrella(item, el) {
       el.innerHTML = `<div class="frame star-frame">${imgTag(item.imagen, item.titulo)}</div>
         <p class="star-quote">${esc(item.texto)}</p>`;
+    },
+
+    frasco(item, el) {
+      const list = item.promesas && item.promesas.length ? item.promesas : ['Prometo seguir haciéndote sonreír siempre ✨'];
+      const saved = state.frasco[item.dia] || { idx: -1, seen: [] };
+      let idx = typeof saved.idx === 'number' ? saved.idx : -1;
+      const seen = new Set(Array.isArray(saved.seen) ? saved.seen : []);
+      if (idx >= list.length) idx = -1;
+
+      const starColors = ['#F8DC82', '#FCEBC0', '#F4C58D', '#E8B8C8', '#FFE89E', '#F3D27A'];
+      const innerStars = [
+        { x: 52, y: 158, r: -14, s: 1.05 }, { x: 86, y: 162, r: 18, s: 1.1 }, { x: 120, y: 157, r: -8, s: 1.0 },
+        { x: 64, y: 138, r: 22, s: 0.96 }, { x: 102, y: 136, r: -20, s: 1.02 }, { x: 130, y: 140, r: 12, s: 0.9 },
+        { x: 50, y: 118, r: 10, s: 0.88 }, { x: 84, y: 116, r: -16, s: 0.95 }, { x: 116, y: 114, r: 25, s: 0.86 },
+        { x: 70, y: 98, r: -12, s: 0.82 }, { x: 104, y: 96, r: 14, s: 0.84 }
+      ].map((p, k) => `
+        <g class="fj-star" data-k="${k}" transform="translate(${p.x} ${p.y}) rotate(${p.r}) scale(${p.s})">
+          <path d="M0,-12 L3.4,-3.8 L12,-3 L5.4,2.8 L7.4,11.2 L0,6.6 L-7.4,11.2 L-5.4,2.8 L-12,-3 L-3.4,-3.8 Z"
+                fill="${starColors[k % starColors.length]}" stroke="#8C6220" stroke-width="0.9" stroke-linejoin="round"/>
+        </g>`).join('');
+
+      const jarSvg = `<svg class="fj-svg" viewBox="0 0 180 205" width="176" height="200" aria-hidden="true">
+        <defs>
+          <linearGradient id="fjGlass" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.28)"/>
+            <stop offset="22%" stop-color="rgba(200,220,255,0.08)"/>
+            <stop offset="78%" stop-color="rgba(180,205,255,0.06)"/>
+            <stop offset="100%" stop-color="rgba(255,255,255,0.24)"/>
+          </linearGradient>
+          <linearGradient id="fjCork" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#D7A772"/>
+            <stop offset="100%" stop-color="#9A6B3E"/>
+          </linearGradient>
+          <radialGradient id="fjGlow" cx="50%" cy="68%" r="48%">
+            <stop offset="0%" stop-color="rgba(250,214,115,0.42)"/>
+            <stop offset="100%" stop-color="rgba(250,214,115,0)"/>
+          </radialGradient>
+        </defs>
+        <!-- Resplandor cálido interior -->
+        <ellipse cx="90" cy="136" rx="58" ry="52" fill="url(#fjGlow)"/>
+        <!-- Corcho -->
+        <g class="fj-cork">
+          <rect x="61" y="18" width="58" height="24" rx="6" fill="url(#fjCork)" stroke="#6B4625" stroke-width="1.5"/>
+          <ellipse cx="90" cy="20" rx="28" ry="4" fill="rgba(255,235,205,0.35)"/>
+        </g>
+        <!-- Cuello del frasco -->
+        <rect x="54" y="39" width="72" height="14" rx="7" fill="rgba(220,235,255,0.22)" stroke="rgba(255,255,255,0.58)" stroke-width="1.6"/>
+        <!-- Cuerpo del frasco -->
+        <path d="M56 52 C42 62 32 76 32 98 L32 162 C32 180 46 190 66 190 L114 190 C134 190 148 180 148 162 L148 98 C148 76 138 62 124 52 Z"
+              fill="url(#fjGlass)" stroke="rgba(255,255,255,0.62)" stroke-width="1.8"/>
+        <!-- Estrellitas de papel dentro -->
+        <g class="fj-stars">${innerStars}</g>
+        <!-- Reflejo de vidrio -->
+        <path d="M44 92 C44 78 52 68 62 61" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="4" stroke-linecap="round"/>
+        <line x1="44" y1="106" x2="44" y2="152" stroke="rgba(255,255,255,0.32)" stroke-width="3.5" stroke-linecap="round"/>
+        <!-- Cordón y etiqueta -->
+        <path d="M52 54 Q90 63 128 54" fill="none" stroke="#E0B67E" stroke-width="2.6" stroke-linecap="round"/>
+        <g transform="translate(122 57) rotate(10)">
+          <line x1="0" y1="0" x2="0" y2="11" stroke="#E0B67E" stroke-width="1.6"/>
+          <rect x="-24" y="10" width="48" height="20" rx="5" fill="#FBF2DA" stroke="#C79F5B" stroke-width="1.2"/>
+          <text x="0" y="23" text-anchor="middle" font-size="7.2" font-weight="700" fill="#5A3C12" font-family="Quicksand, sans-serif">${esc(item.etiqueta || '20 Dic')}</text>
+        </g>
+        <!-- Estrella saliendo al tocar -->
+        <g class="fj-pop-star" transform="translate(90 50) scale(0)">
+          <path d="M0,-14 L4,-4.4 L14,-3.4 L6.4,3.2 L8.6,13 L0,7.6 L-8.6,13 L-6.4,3.2 L-14,-3.4 L-4,-4.4 Z"
+                fill="#FFE99E" stroke="#B88628" stroke-width="1.1" stroke-linejoin="round"/>
+        </g>
+      </svg>`;
+
+      const renderStatus = () => {
+        const count = seen.size;
+        return count >= list.length
+          ? `¡Descubriste las ${list.length} promesas! ✨`
+          : `${count} / ${list.length} promesas descubiertas`;
+      };
+
+      el.innerHTML = `
+        ${textBlock(item.texto)}
+        <div class="fj-stage">
+          <button type="button" class="fj-btn" id="fj-btn" aria-label="Sacar una promesa del frasco">
+            ${jarSvg}
+          </button>
+          <p class="fj-hint" id="fj-hint">${idx >= 0 ? 'Toca el frasco para sacar otra promesa ✨' : 'Toca el frasco para sacar una estrellita ✨'}</p>
+          <div class="fj-count" id="fj-count">${renderStatus()}</div>
+        </div>
+        <div class="fj-note ${idx >= 0 ? '' : 'empty'}" id="fj-note">
+          ${idx >= 0
+            ? `<div class="fj-note-tag">Promesa ${idx + 1} de ${list.length} ✨</div><p class="fj-note-txt">${esc(list[idx])}</p>`
+            : 'Tu primera promesa saldrá en cuanto toques el frasco… 💛'}
+        </div>`;
+
+      const jarBtn = $('#fj-btn', el);
+      const noteEl = $('#fj-note', el);
+      const hintEl = $('#fj-hint', el);
+      const countEl = $('#fj-count', el);
+      const cork = el.querySelector('.fj-cork');
+      const popStar = el.querySelector('.fj-pop-star');
+      let busy = false;
+
+      jarBtn.addEventListener('click', () => {
+        if (busy) return;
+        busy = true;
+        idx = (idx + 1) % list.length;
+        seen.add(idx);
+        state.frasco[item.dia] = { idx, seen: Array.from(seen) };
+        save();
+
+        if (hasGsap && !reduceMotion) {
+          gsap.timeline({ onComplete: () => { busy = false; } })
+            .to(cork, { y: -12, duration: .2, ease: 'power2.out' })
+            .fromTo(popStar,
+              { attr: { transform: 'translate(90 54) scale(0.3)' }, opacity: 1 },
+              { attr: { transform: 'translate(90 4) scale(1.15)' }, opacity: 0, duration: .55, ease: 'power2.out' },
+              0.08
+            )
+            .to(cork, { y: 0, duration: .28, ease: 'bounce.out' }, 0.35);
+        } else {
+          busy = false;
+        }
+
+        const updateNote = () => {
+          noteEl.classList.remove('empty');
+          noteEl.innerHTML = `<div class="fj-note-tag">Promesa ${idx + 1} de ${list.length} ✨</div><p class="fj-note-txt">${esc(list[idx])}</p>`;
+          hintEl.textContent = 'Toca el frasco para sacar otra promesa ✨';
+          countEl.textContent = renderStatus();
+        };
+        if (hasGsap && !reduceMotion) {
+          gsap.to(noteEl, {
+            opacity: 0, duration: .14,
+            onComplete: () => {
+              updateNote();
+              gsap.to(noteEl, { opacity: 1, duration: .24 });
+            }
+          });
+        } else {
+          updateNote();
+        }
+        if (seen.size === list.length) stars();
+      });
     },
 
     polaroid(item, el) {

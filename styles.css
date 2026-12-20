@@ -710,6 +710,24 @@ h1 {
   color: #F4F0FA;
 }
 
+/* Experiencia floral del día 20 */
+.modal.is-bloom { padding: 0; }
+.modal.is-bloom .modal-backdrop { background: #280e1a; }
+.modal.is-bloom .modal-card {
+  width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none;
+  border: 0; border-radius: 0; padding: 0; overflow: hidden;
+  background: #280e1a; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.modal.is-bloom .modal-body, .modal.is-bloom #m-content, .bloom-frame {
+  width: 100%; height: 100%; margin: 0; padding: 0;
+}
+.bloom-frame { display: block; border: 0; }
+.modal.is-bloom .modal-close {
+  position: fixed; top: 17px; right: 12px; z-index: 32;
+  width: 38px; height: 38px; color: #fff8f1; background: #3b1728;
+  border: 1px solid #ffffff52; box-shadow: none;
+}
+
 .fl-track {
   position: relative; width: 100%;
   height: 225vh; height: 225dvh;
@@ -1074,3 +1092,42 @@ h1 {
   pointer-events: none !important; z-index: -1 !important;
 }
 .constelacion-player-target { width: 100%; max-width: 340px; }
+
+/* ===== Día 20: Frasco de Promesas ===== */
+.fj-stage { text-align: center; margin: 4px auto 14px; }
+.fj-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 4px; border-radius: 24px; cursor: pointer;
+  transition: transform .16s ease;
+}
+.fj-btn:active { transform: scale(.96); }
+.fj-svg { display: block; overflow: visible; }
+.fj-hint {
+  font-size: .84rem; font-weight: 600; color: #FFE8A3; margin-top: 6px;
+}
+.fj-count {
+  display: inline-block; margin-top: 6px; padding: 3px 11px; border-radius: 999px;
+  font-size: .74rem; font-weight: 700; color: #E8EEFA;
+  background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .2);
+}
+.fj-note {
+  padding: 18px 18px 20px; border-radius: 18px; text-align: center;
+  background: linear-gradient(180deg, #FCF6E3 0%, #F2E4C1 100%);
+  color: #2B2113;
+  border: 1.5px solid #D9B26F;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .4), inset 0 1px 0 #FFFFFF;
+}
+.fj-note.empty {
+  background: rgba(255, 255, 255, .08);
+  color: #DCE3F4; border: 1px dashed rgba(255, 255, 255, .3);
+  font-size: .92rem; font-weight: 500; box-shadow: none;
+}
+.fj-note-tag {
+  display: inline-block; margin-bottom: 8px; padding: 2px 10px; border-radius: 999px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: #6E4B14; background: rgba(235, 192, 92, .32);
+}
+.fj-note-txt {
+  font-family: var(--font-body); font-weight: 600; font-size: 1.04rem; line-height: 1.55;
+  color: #2B2113; overflow-wrap: anywhere;
+}

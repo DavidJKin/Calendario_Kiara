@@ -130,11 +130,20 @@ const DAYS = [
     archivo: "fondo-kiara.jpg",
     texto: "Para que lleves un pedacito de cielo en tu celular." },
 
-  { dia: 20, tipo: "cancion", icono: "fa-music",
-    titulo: "Euphoria",
-    spotifyUrl: "https://open.spotify.com/track/REEMPLAZA_ID",   // 👈 REEMPLAZA (Euphoria u otra canción)
-    busqueda: "Euphoria BTS",
-    texto: "Contigo todo se siente como esa canción: pura euforia y ganas de quedarme. 💜" },
+  { dia: 20, tipo: "bloom", icono: "fa-spa",
+    titulo: "DavidJ · Flores para Kiara 🌷",
+    texto: "Seis flores y una historia que apenas comienza contigo.",
+    etiqueta: "Kiara · 20 Dic",
+    promesas: [                                                  // 👈 EDITA o agrega promesas
+      "Prometo escucharte con calma siempre, hasta cuando solo necesites desahogarte un ratito.",
+      "Prometo celebrar contigo cada logro tuyo, por más chiquito que parezca.",
+      "Prometo seguir haciéndote reír en los días pesados y acompañarte en los días bonitos.",
+      "Prometo no soltarte en los momentos difíciles y estar ahí para darte paz.",
+      "Prometo guardar tus ocurrencias, tus gustos y cada detalle que te hace única.",
+      "Prometo mirar las estrellas contigo y recordarte siempre cuánto vales y lo linda que eres.",
+      "Prometo quererte bonito, con paciencia, respeto y mucha sinceridad.",
+      "Prometo seguir construyendo recuerdos lindos contigo, uno a uno, sin prisa."
+    ] },
 
   { dia: 21, tipo: "vale", icono: "fa-ticket",
     titulo: "Cita sorpresa",
