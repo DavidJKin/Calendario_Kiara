@@ -275,7 +275,7 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
       const frame = document.createElement('iframe');
       frame.className = 'bloom-frame';
       frame.title = item.titulo;
-      frame.src = 'bloom/site/index.html?v=21';
+      frame.src = item.url || 'bloom/site/index.html?v=22';
       el.appendChild(frame);
     },
     vale(item, el) {

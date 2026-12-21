@@ -145,10 +145,10 @@ const DAYS = [
       "Prometo seguir construyendo recuerdos lindos contigo, uno a uno, sin prisa."
     ] },
 
-  { dia: 21, tipo: "vale", icono: "fa-ticket",
-    titulo: "Cita sorpresa",
-    texto: "Esta vez me encargo de todo:",
-    vale: "Vale por una cita sorpresa planeada 100% por mí" },
+  { dia: 21, tipo: "bloom", icono: "fa-spa",
+    titulo: "DavidJ · Crea tu ramo 💐",
+    url: "bloom/site/index.html?mode=ramo&v=22",
+    texto: "Armé un estudio de flores para ti: elige tus favoritas, pon nuestra frase y descárgalo." },
 
   { dia: 22, tipo: "generador", icono: "fa-wand-magic-sparkles",
     titulo: "¿Por qué me gustas?",
