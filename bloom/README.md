@@ -1,12 +1,12 @@
 # BLOOM — The Art of Flowers
 
-Experiencia floral del día 20 del calendario. El calendario abre la versión estática de **site/** a pantalla completa. También se puede visitar **site/index.html** mediante un servidor local.
+Experiencia floral de los días 20, 21 y 22 del calendario. El día 20 presenta las flores y la historia para Kiara. El día 21 permite crear, envolver y descargar un ramo. El día 22 muestra mensajes entre pétalos que caen durante toda la página y una dedicatoria final. El calendario abre la versión estática de **site/** a pantalla completa.
 
 ## Desarrollo
 
 Desde esta carpeta, instala las dependencias con **npm install**. Usa **npm run dev** para editar y **npm run build** para regenerar **site/**. La carpeta publicada se incluye para que el calendario funcione sin instalar Node.
 
-Los contenidos, las paletas y las interacciones están en **public/experience.js**. Los estilos viven en **public/bloom.css** y la entrada de Next.js está en **app/**.
+Las interacciones están en **public/experience.js** y **public/petal-rain.js**. Los estilos viven en **public/bloom.css** y la entrada de Next.js está en **app/**. Los mensajes del día 22 se editan en **data.js**, en el calendario.
 
 ## Imágenes
 

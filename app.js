@@ -199,7 +199,11 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
   window.addEventListener('message', e => {
     const frame = modal.querySelector('.bloom-frame');
-    if (!modal.hidden && frame && e.source === frame.contentWindow && e.data && e.data.type === 'bloom-close') closeModal();
+    if (modal.hidden || !frame || e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.type === 'bloom-close') closeModal();
+    if (e.data.type === 'bloom-ready' && Array.isArray(frame.bloomMessages)) {
+      frame.contentWindow.postMessage({ type: 'bloom-messages', messages: frame.bloomMessages }, '*');
+    }
   });
 
   function renderGridKeepScroll() {
@@ -275,7 +279,8 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
       const frame = document.createElement('iframe');
       frame.className = 'bloom-frame';
       frame.title = item.titulo;
-      frame.src = item.url || 'bloom/site/index.html?v=22';
+      if (Array.isArray(item.frases)) frame.bloomMessages = item.frases;
+      frame.src = item.url || 'bloom/site/index.html?mode=historia&v=23';
       el.appendChild(frame);
     },
     vale(item, el) {

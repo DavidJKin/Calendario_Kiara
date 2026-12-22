@@ -132,6 +132,7 @@ const DAYS = [
 
   { dia: 20, tipo: "bloom", icono: "fa-spa",
     titulo: "DavidJ · Flores para Kiara 🌷",
+    url: "bloom/site/index.html?mode=historia&v=23",
     texto: "Seis flores y una historia que apenas comienza contigo.",
     etiqueta: "Kiara · 20 Dic",
     promesas: [                                                  // 👈 EDITA o agrega promesas
@@ -147,14 +148,14 @@ const DAYS = [
 
   { dia: 21, tipo: "bloom", icono: "fa-spa",
     titulo: "DavidJ · Crea tu ramo 💐",
-    url: "bloom/site/index.html?mode=ramo&v=22",
+    url: "bloom/site/index.html?mode=ramo&v=23",
     texto: "Armé un estudio de flores para ti: elige tus favoritas, pon nuestra frase y descárgalo." },
 
-  { dia: 22, tipo: "generador", icono: "fa-wand-magic-sparkles",
-    titulo: "¿Por qué me gustas?",
-    texto: "",
-    boton: "Toca para ver por qué me gustas",
-    frases: [                                                    // 👈 EDITA / agrega frases (mín. 10)
+  { dia: 22, tipo: "bloom", icono: "fa-spa",
+    titulo: "DavidJ · Lluvia de pétalos 🌸",
+    url: "bloom/site/index.html?mode=petalos&v=25",
+    texto: "Una lluvia de flores y mensajes para Kiara.",
+    frases: [                                                    // 👈 EDITA o agrega mensajes para Kiara
       "Por tu sonrisa que ilumina cualquier lugar.",
       "Por lo tierna que eres sin darte cuenta.",
       "Por cómo te emocionas con lo que amas.",

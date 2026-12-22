@@ -26,4 +26,5 @@ if (!exists) {
 await mkdir(output, { recursive: true });
 await cp(path.join(base, 'out'), output, { recursive: true });
 await writeFile(marker, 'Generado por scripts/publish-static.mjs\n');
+await writeFile(path.join(output, '.nojekyll'), '');
 console.log('BLOOM está listo en bloom/site/.');

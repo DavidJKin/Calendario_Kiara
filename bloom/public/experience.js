@@ -1,3 +1,5 @@
+import { mountPetalRain } from './petal-rain.js';
+
 const worlds = [
   { id: 'roses', name: 'Para Kiara', flower: 'Rosas', line: 'Contigo, todo florece bonito.', description: 'Desde que llegaste, hasta los días más simples tienen otro color.', colors: ['#590D22', '#A4133C', '#FFB3C1'], meaning: 'Amor', verse: 'Para ese cariño que florece incluso en los días más grises.' },
   { id: 'peony', name: 'Tu ternura', flower: 'Peonías', line: 'Suave como tu forma de querer.', description: 'Me encanta la calma y la dulzura que dejas en cada momento conmigo.', colors: ['#B76E79', '#ECA8BA', '#FFF0F5'], meaning: 'Romance', verse: 'Una forma suave de decir lo que el corazón siente por ti.' },
@@ -469,7 +471,10 @@ function mountBouquetStudio(root, { gsap, Flip, Lenis }) {
 export function mountBloom(root, { gsap, ScrollTrigger, Draggable, Flip, Lenis }) {
   if (window.parent !== window) root.classList.add('is-embedded');
   const params = new URLSearchParams(window.location.search);
-  if (params.get('mode') === 'ramo' || window.location.hash === '#ramo') {
+  if (params.get('mode') === 'petalos') {
+    return mountPetalRain(root, { gsap, ScrollTrigger, Lenis, worlds, image, esc });
+  }
+  if (params.get('mode') === 'ramo' || (!params.has('mode') && window.location.hash === '#ramo')) {
     return mountBouquetStudio(root, { gsap, Flip, Lenis });
   }
 
@@ -502,7 +507,7 @@ export function mountBloom(root, { gsap, ScrollTrigger, Draggable, Flip, Lenis }
         '</header>',
         '<div class="hero-main">',
           '<div class="hero-watermark" aria-hidden="true">DavidJ</div>',
-          '<div class="hero-copy"><div class="eyebrow"><span class="gold-line"></span> HECHO PARA KIARA</div>',
+          '<div class="hero-copy"><div class="eyebrow"><span class="gold-line"></span> DÍA 20 · HECHO PARA KIARA</div>',
             '<p class="hero-name">Para Kiara</p><h1 class="hero-line">Contigo, todo florece bonito.</h1>',
             '<p class="hero-description">Desde que llegaste, hasta los días más simples tienen otro color.</p>',
           '</div>',
@@ -519,6 +524,11 @@ export function mountBloom(root, { gsap, ScrollTrigger, Draggable, Flip, Lenis }
         '</div>',
         '<div class="hero-caption"><span>HECHO POR DAVIDJ</span><span>PARA TI, KIARA ✨</span></div>',
       '</section>',
+      '<section class="flower-note" aria-label="El significado de la flor">',
+        '<div class="eyebrow dark"><span class="gold-line"></span> EL LENGUAJE DE LAS FLORES</div>',
+        '<div class="flower-note-copy" aria-live="polite"><h2 class="flower-note-title"></h2><p class="flower-note-verse"></p></div>',
+        '<p class="flower-note-hint">Cambia de flor en la colección para descubrir su significado.</p>',
+      '</section>',
       '<section class="bloom-scroll" id="historia" aria-label="Poco a poco conociéndote, Kiara">',
         '<div class="bloom-scene"><div class="macro-copy"><div class="eyebrow dark"><span class="gold-line"></span> 01 / LA HISTORIA</div>',
           '<h2>Poco a poco<br><em>te fui conociendo.</em></h2><p>Desliza despacito para ver cómo cada pétalo se abre contigo.</p>',
@@ -527,6 +537,11 @@ export function mountBloom(root, { gsap, ScrollTrigger, Draggable, Flip, Lenis }
           '<div class="macro-art" aria-hidden="true">' + [0, 1, 2, 3].map((i) => image('bud-' + i, 'macro-frame frame-' + i, '')).join('') + '</div>',
           '<div class="macro-progress"><span></span></div>',
         '</div>',
+      '</section>',
+      '<section class="bloom-next-day">',
+        '<div class="eyebrow dark"><span class="gold-line"></span> MAÑANA · DÍA 21</div>',
+        '<h2>Tu propio <em>ramo</em></h2>',
+        '<p>Podrás elegir tus flores, envolverlas y guardar una tarjeta para recordar este detalle.</p>',
       '</section>',
       '<div class="bloom-end">',
         '<div class="bloom-end-brand">DavidJ<span>.</span> <small style="font-family:Manrope,sans-serif;font-size:.7rem;letter-spacing:.12em;opacity:.75"> · Hecho con cariño para Kiara</small></div>',
@@ -553,6 +568,9 @@ export function mountBloom(root, { gsap, ScrollTrigger, Draggable, Flip, Lenis }
   const setHero = i => {
     const w = worlds[i];
     palette(hero, w);
+    palette(q('.flower-note'), w);
+    q('.flower-note-title').textContent = w.flower + ' · ' + w.meaning;
+    q('.flower-note-verse').textContent = w.verse;
     q('.hero-name').textContent = w.name;
     q('.hero-line').textContent = w.line;
     q('.hero-description').textContent = w.description;
