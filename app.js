@@ -148,7 +148,7 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
     if (modalCleanup) { modalCleanup(); modalCleanup = null; }
     lastFocus = document.activeElement;
     const isFlower = item.tipo === 'flor';
-    const isBloom = item.tipo === 'bloom';
+    const isBloom = item.tipo === 'bloom' || item.tipo === 'medianoche';
     modal.classList.toggle('is-flower', isFlower);
     modal.classList.toggle('is-bloom', isBloom);
     if (isBloom) {
@@ -275,6 +275,29 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
 
   /* ---------- Renderers por tipo ---------- */
   const RENDERERS = {
+    medianoche(item, el) {
+      const audio = primedAudio || (item.audio ? new Audio(item.audio) : null);
+      primedAudio = null;
+      if (typeof window.mountMidnight !== 'function') {
+        if (audio) audio.pause();
+        el.textContent = 'No se pudo cargar el reloj. Recarga el calendario.';
+        return;
+      }
+      const final = DAYS.find(day => day.dia === 24);
+      modalCleanup = window.mountMidnight(el, {
+        letters: item.cartas,
+        moments: item.momentos,
+        surprise: item.sorpresa,
+        audio,
+        trackTitle: item.cancion,
+        trackArtist: item.artista,
+        start: new Date(CALENDAR_YEAR, CALENDAR_MONTH - 1, item.dia).getTime(),
+        end: new Date(CALENDAR_YEAR, CALENDAR_MONTH - 1, item.dia + 1).getTime(),
+        finalVideo: final && final.videoFinal,
+        preview: devOn(),
+        onClose: closeModal
+      });
+    },
     bloom(item, el) {
       const frame = document.createElement('iframe');
       frame.className = 'bloom-frame';
@@ -1913,8 +1936,12 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
     },
 
     gran_final(item, el) {
-      el.innerHTML = `<div class="carta">${esc(item.carta)}<span class="sig">${esc(item.firma)}</span></div>
+      el.innerHTML = `<div class="mid-final-video-slot"></div>
+        <div class="carta">${esc(item.carta)}<span class="sig">${esc(item.firma)}</span></div>
         <div class="center" style="margin-top:18px"><button class="btn" id="fin-btn"><i class="fa-solid fa-star"></i> Lluvia de estrellas</button></div>`;
+      if (typeof window.mountFinalVideo === 'function') {
+        modalCleanup = window.mountFinalVideo($('.mid-final-video-slot', el), item.videoFinal);
+      }
       $('#fin-btn').addEventListener('click', stars);
       setTimeout(stars, 600);
     }

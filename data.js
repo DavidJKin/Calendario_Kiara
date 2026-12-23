@@ -169,13 +169,21 @@ const DAYS = [
       "Por hacer especial hasta un día normal."
     ] },
 
-  { dia: 23, tipo: "pista", icono: "fa-key",
-    titulo: "Una pista misteriosa",
-    pista: "Mañana la noche será larga,\ny en ella hay algo que no se compra.\nVive entre palabras y brilla como estrella…\n¿Qué será? 🌙",   // 👈 EDITA acertijo
-    texto: "Duerme bien, mañana abre la última estrella." },
+  { dia: 23, tipo: "medianoche", icono: "fa-clock",
+    titulo: "Reloj de medianoche · Para Kiara 🕰️",
+    audio: "assets/dia23-heavenly.mp3",
+    cancion: "Heavenly",
+    artista: "Cigarettes After Sex",
+    sorpresa: "Cuando llegue la medianoche, te espera mi último regalo de Navidad.",
+    momentos: [                                                   // 👈 Solo 3 momentos (edita los textos si quieres)
+      { hora: 0,  titulo: "Mañana",     texto: "Buenos días, mi estrella ✨\nHoy empieza la víspera de Navidad. Gracias por haber abierto cada día conmigo; que este día te abrace con calma y cosas bonitas." },
+      { hora: 12, titulo: "Tarde",      texto: "Ya es la mitad del día y sigo pensando en ti. Me encanta tu risa, tu ternura y la forma tan bonita en que haces especial hasta lo más sencillo." },
+      { hora: 22, titulo: "Medianoche", texto: "Ya casi termina este 23 de diciembre, Kiara. Guarda esta canción entre nuestros recuerdos bonitos; muy pronto se abre mi último regalo para ti. 🌙" }
+    ] },
 
   { dia: 24, tipo: "gran_final", icono: "fa-star",
     titulo: "Nochebuena, Kiara 🎄",
+    videoFinal: "assets/dia24-video.mp4", // 👈 Pon aquí la ruta de tu video del día 24
     carta: "Mi querida Kiara,\n\nLlegamos a la última estrella. Quise que estos días fueran un pequeño cielo hecho para ti, porque eso es lo que tú eres para mí: luz en las noches tranquilas.\n\nGracias por tu paciencia, tu ternura y por dejarme ser parte de tu vida. Ojalá esta Navidad esté llena de abrazos, risas y cosas lindas.\n\n(Escribe aquí tu carta sincera: reemplaza este texto por lo que de verdad quieres decirle.)\n\nFeliz Navidad, mi estrella.",
     firma: "Con todo mi cariño ✨" }
 ];
