@@ -6,6 +6,7 @@ import '@fontsource/manrope/latin-400.css';
 import '@fontsource/manrope/latin-600.css';
 import './globals.css';
 import '../public/bloom.css';
+import '../public/final-film.css';
 
 export const metadata: Metadata = {
   title: 'DavidJ — Flores para Kiara',

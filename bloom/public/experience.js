@@ -1,4 +1,5 @@
 import { mountPetalRain } from './petal-rain.js';
+import { mountFinalFilm } from './final-film.js';
 
 const worlds = [
   { id: 'roses', name: 'Para Kiara', flower: 'Rosas', line: 'Contigo, todo florece bonito.', description: 'Desde que llegaste, hasta los días más simples tienen otro color.', colors: ['#590D22', '#A4133C', '#FFB3C1'], meaning: 'Amor', verse: 'Para ese cariño que florece incluso en los días más grises.' },
@@ -471,6 +472,9 @@ function mountBouquetStudio(root, { gsap, Flip, Lenis }) {
 export function mountBloom(root, { gsap, ScrollTrigger, Draggable, Flip, Lenis }) {
   if (window.parent !== window) root.classList.add('is-embedded');
   const params = new URLSearchParams(window.location.search);
+  if (params.get('mode') === 'final') {
+    return mountFinalFilm(root, { worlds, image, gsap, reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+  }
   if (params.get('mode') === 'petalos') {
     return mountPetalRain(root, { gsap, ScrollTrigger, Lenis, worlds, image, esc });
   }

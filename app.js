@@ -204,6 +204,9 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
     if (e.data.type === 'bloom-ready' && Array.isArray(frame.bloomMessages)) {
       frame.contentWindow.postMessage({ type: 'bloom-messages', messages: frame.bloomMessages }, '*');
     }
+    if (e.data.type === 'bloom-ready' && frame.bloomFinal) {
+      frame.contentWindow.postMessage({ type: 'bloom-final-content', content: frame.bloomFinal }, '*');
+    }
   });
 
   function renderGridKeepScroll() {
@@ -303,6 +306,9 @@ const DEV_MODE = false; // true = desbloquea los 16 días. También: toca la lun
       frame.className = 'bloom-frame';
       frame.title = item.titulo;
       if (Array.isArray(item.frases)) frame.bloomMessages = item.frases;
+      if (item.dia === 24 && (item.videoFinal || item.carta)) {
+        frame.bloomFinal = { video: item.videoFinal || '', carta: item.carta || '', firma: item.firma || '' };
+      }
       frame.src = item.url || 'bloom/site/index.html?mode=historia&v=23';
       el.appendChild(frame);
     },

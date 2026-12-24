@@ -1,6 +1,6 @@
 # BLOOM — The Art of Flowers
 
-Experiencia floral de los días 20, 21 y 22 del calendario. El día 20 presenta las flores y la historia para Kiara. El día 21 permite crear, envolver y descargar un ramo. El día 22 muestra mensajes entre pétalos que caen durante toda la página y una dedicatoria final. El calendario abre la versión estática de **site/** a pantalla completa.
+Experiencia floral de los días 20, 21, 22 y 24 del calendario. El día 20 presenta las flores y la historia para Kiara. El día 21 permite crear, envolver y descargar un ramo. El día 22 muestra mensajes entre pétalos que caen durante toda la página y una dedicatoria final. El día 24 abre una presentación para Kiara con el video personal de **assets/dia24-video.mp4**, una carta y un cierre con las seis flores. El calendario abre la versión estática de **site/** a pantalla completa.
 
 ## Desarrollo
 

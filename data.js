@@ -181,10 +181,12 @@ const DAYS = [
       { hora: 22, titulo: "Medianoche", texto: "Ya casi termina este 23 de diciembre, Kiara. Guarda esta canción entre nuestros recuerdos bonitos; muy pronto se abre mi último regalo para ti. 🌙" }
     ] },
 
-  { dia: 24, tipo: "gran_final", icono: "fa-star",
-    titulo: "Nochebuena, Kiara 🎄",
+  { dia: 24, tipo: "bloom", icono: "fa-film",
+    titulo: "DavidJ · Un video para Kiara 🎞️",
+    url: "bloom/site/index.html?mode=final&v=32",
+    texto: "Mi último regalo de Navidad, hecho con todo mi cariño.",
     videoFinal: "assets/dia24-video.mp4", // 👈 Pon aquí la ruta de tu video del día 24
-    carta: "Mi querida Kiara,\n\nLlegamos a la última estrella. Quise que estos días fueran un pequeño cielo hecho para ti, porque eso es lo que tú eres para mí: luz en las noches tranquilas.\n\nGracias por tu paciencia, tu ternura y por dejarme ser parte de tu vida. Ojalá esta Navidad esté llena de abrazos, risas y cosas lindas.\n\n(Escribe aquí tu carta sincera: reemplaza este texto por lo que de verdad quieres decirle.)\n\nFeliz Navidad, mi estrella.",
+    carta: "Mi querida Kiara,\n\nLlegó mi último regalo de Navidad. Preparé este video pensando en ti, con mucho cariño y poniendo todo mi esfuerzo en cada detalle de la edición.\n\nEspero que, al verlo, puedas sentir todo el tiempo y la dedicación que puse en hacerlo para ti. Quería que supieras lo especial que eres para mí y regalarte un recuerdo hecho con mis propias manos.\n\nGracias por dejarme compartir contigo tantos momentos bonitos.\n\nFeliz Navidad, mi estrella. ♡",
     firma: "Con todo mi cariño ✨" }
 ];
 
